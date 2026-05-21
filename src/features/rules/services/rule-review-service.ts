@@ -30,6 +30,47 @@ function getConfiguredModelForLog(): string {
   return "mock-model";
 }
 
+function getQuestionIdentity(question: {
+  questionKey: string;
+  mapsToRuleField?: string;
+}): string {
+  return question.mapsToRuleField ?? getCanonicalQuestionKey(question.questionKey);
+}
+
+function getCanonicalQuestionKey(questionKey: string): string {
+  if (
+    [
+      "entry_conditions",
+      "entry_condition_type",
+      "entry_trigger",
+      "valuation_threshold",
+    ].includes(questionKey)
+  ) {
+    return "entryPlan.entryConditions";
+  }
+  if (
+    ["risk_management", "risk_notes", "stop_loss_rule", "stop_loss_type"].includes(
+      questionKey,
+    )
+  ) {
+    return "riskManagement.riskNotes";
+  }
+  if (
+    ["exit_conditions", "exit_trigger", "take_profit_rule", "take_profit_policy"].includes(
+      questionKey,
+    )
+  ) {
+    return "exitPlan.exitConditions";
+  }
+  if (["position_size", "buy_sizing"].includes(questionKey)) {
+    return "riskManagement.maxPositionPercent";
+  }
+  if (questionKey === "earnings_policy") {
+    return "earningsPolicy.policy";
+  }
+  return questionKey;
+}
+
 async function saveUnsafeRuleReview(params: {
   userId: string;
   sessionId: string;
@@ -270,47 +311,80 @@ export async function runRuleReview(params: {
     }
   }
 
+  let savedNextQuestions = review.nextQuestions;
+
   if (review.nextQuestions.length > 0) {
-    const { error: questionsError } = await supabase
+    const { data: existingQuestions } = await supabase
       .from("rule_questions")
-      .insert(
-        review.nextQuestions.map(
-          (
-            question: {
-              questionKey: string;
-              questionText: string;
-              questionType: string;
-              options?: unknown;
-              helpText?: string;
-              priority: number;
-              isRequired: boolean;
-              mapsToRuleField?: string;
-            },
-            index: number,
-          ) => ({
-            user_id: params.userId,
-            session_id: params.sessionId,
-            question_key: question.questionKey,
-            question_text: question.questionText,
-            question_type: mapQuestionType(question.questionType),
-            options: question.options ?? null,
-            help_text: question.helpText ?? null,
-            priority: question.priority,
-            is_required: question.isRequired,
-            maps_to_rule_field: question.mapsToRuleField ?? null,
-            source: "ai",
-            status: "pending",
-            display_order: 100 + index,
-          }),
-        ),
-      );
-    if (questionsError) {
-      throw new AppError(
-        "INTERNAL_ERROR",
-        "次の質問の保存に失敗しました。",
-        500,
-        questionsError,
-      );
+      .select("question_key, maps_to_rule_field")
+      .eq("session_id", params.sessionId)
+      .eq("user_id", params.userId);
+    const existingQuestionIds = new Set(
+      (existingQuestions ?? []).map(
+        (question: {
+          question_key: string;
+          maps_to_rule_field?: string | null;
+        }) => {
+          return (
+            question.maps_to_rule_field ??
+            getCanonicalQuestionKey(question.question_key)
+          ) as string;
+        },
+      ),
+    );
+    const newQuestions = review.nextQuestions.filter(
+      (question: { questionKey: string; mapsToRuleField?: string }) => {
+        const identity = getQuestionIdentity(question);
+        if (existingQuestionIds.has(identity)) return false;
+        existingQuestionIds.add(identity);
+        return true;
+      },
+    );
+
+    savedNextQuestions = newQuestions;
+
+    if (newQuestions.length > 0) {
+      const { error: questionsError } = await supabase
+        .from("rule_questions")
+        .insert(
+          newQuestions.map(
+            (
+              question: {
+                questionKey: string;
+                questionText: string;
+                questionType: string;
+                options?: unknown;
+                helpText?: string;
+                priority: number;
+                isRequired: boolean;
+                mapsToRuleField?: string;
+              },
+              index: number,
+            ) => ({
+              user_id: params.userId,
+              session_id: params.sessionId,
+              question_key: question.questionKey,
+              question_text: question.questionText,
+              question_type: mapQuestionType(question.questionType),
+              options: question.options ?? null,
+              help_text: question.helpText ?? null,
+              priority: question.priority,
+              is_required: question.isRequired,
+              maps_to_rule_field: question.mapsToRuleField ?? null,
+              source: "ai",
+              status: "pending",
+              display_order: 100 + index,
+            }),
+          ),
+        );
+      if (questionsError) {
+        throw new AppError(
+          "INTERNAL_ERROR",
+          "次の質問の保存に失敗しました。",
+          500,
+          questionsError,
+        );
+      }
     }
   }
 
@@ -341,7 +415,7 @@ export async function runRuleReview(params: {
     completionScore: review.completionScore,
     needsMoreInfo: review.needsMoreInfo,
     canFinalize: review.canFinalize,
-    nextQuestions: review.nextQuestions,
+    nextQuestions: savedNextQuestions,
     estimatedCostUsd: aiResult.usage?.estimatedCostUsd ?? 0,
   };
 }
