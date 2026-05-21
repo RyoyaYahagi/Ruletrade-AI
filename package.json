@@ -20,6 +20,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:eval": "tsx scripts/run-evals.ts",
+    "codex:app-server": "codex app-server --listen ws://127.0.0.1:${CODEX_APP_SERVER_PORT:-8765} --disable apps --disable plugins --disable tool_search --disable memories",
     "codex:smoke": "tsx scripts/codex-ai-smoke.ts",
     "db:supabase:types": "npx supabase gen types typescript --local --schema public > src/types/database.ts"
   },

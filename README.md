@@ -188,16 +188,18 @@ Local development starts with the mock provider.
 AI_PROVIDER=mock
 ```
 
-When using the local Codex app server for development, start the WebSocket
-server and allow a longer timeout because the first turn may include app-server
-and MCP initialization.
+When using the local Codex app server for development, start the dedicated
+Ruletrade-AI WebSocket server with apps, plugins, tool search, and memories
+disabled. The review flow only needs text generation, so this avoids starting
+unrelated MCP servers such as `codex_apps` and `computer-use`.
 
 ```bash
-codex app-server --listen ws://127.0.0.1:8765
+npm run codex:app-server
 ```
 
 ```env
 AI_PROVIDER=codex-app-server
+CODEX_APP_SERVER_PORT=8765
 CODEX_APP_SERVER_TIMEOUT_MS=120000
 ```
 

@@ -99,7 +99,7 @@ function connect(url: string): Promise<AppServerClient> {
       reject(
         new AIProviderError(
           "AI_PROVIDER_REQUEST_FAILED",
-          `Codex app server に接続できません (${url})。先に \`codex app-server --listen ws://localhost:PORT\` を起動してください。`,
+          `Codex app server に接続できません (${url})。先に \`npm run codex:app-server\` を起動してください。`,
           undefined,
           false,
         ),
@@ -118,7 +118,7 @@ function connect(url: string): Promise<AppServerClient> {
       reject(
         new AIProviderError(
           "AI_PROVIDER_REQUEST_FAILED",
-          `Codex app server に接続できません (${url})。先に \`codex app-server --listen ws://localhost:PORT\` を起動してください。`,
+          `Codex app server に接続できません (${url})。先に \`npm run codex:app-server\` を起動してください。`,
           undefined,
           false,
         ),
