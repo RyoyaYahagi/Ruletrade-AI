@@ -7,6 +7,7 @@ import {
   GitBranch,
   ShieldCheck,
 } from "lucide-react";
+import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -56,7 +57,7 @@ export function AgentWorkbench() {
                 <GitBranch />
                 Review flow
               </Button>
-              <Button>
+              <Button nativeButton={false} render={<Link href="/rules/new" />}>
                 <ClipboardCheck />
                 New rule
               </Button>
