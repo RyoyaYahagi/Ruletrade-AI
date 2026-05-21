@@ -1,5 +1,65 @@
 "use client";
 
+type QuestionOption = { value: string; label: string };
+
+const DEFAULT_OPTIONS_BY_QUESTION_KEY: Record<string, QuestionOption[]> = {
+  entry_conditions: [
+    { value: "earnings_revision", label: "業績見通しが上方修正されたら" },
+    { value: "moving_average_recovery", label: "株価が移動平均線を回復したら" },
+    { value: "valuation_discount", label: "PERやPBRなどで割安だと判断できたら" },
+    { value: "breakout", label: "直近高値を上抜けたら" },
+    { value: "staged_entry", label: "一度に買わず、数回に分けて買う" },
+  ],
+  exit_conditions: [
+    { value: "stop_loss_percent", label: "買値から一定割合下がったら損切りする" },
+    { value: "thesis_broken", label: "買った理由が崩れたら売る" },
+    { value: "target_reached", label: "目標株価に届いたら一部または全部売る" },
+    { value: "earnings_miss", label: "決算内容が想定より悪ければ見直す" },
+  ],
+  risk_management: [
+    { value: "max_position_percent", label: "1銘柄の上限比率を決める" },
+    { value: "max_loss_percent", label: "1回の最大損失額を決める" },
+    { value: "split_buying", label: "分割購入にする" },
+    { value: "avoid_earnings", label: "決算前後は買い増しを控える" },
+  ],
+  risk_notes: [
+    { value: "stop_loss_percent", label: "買値から一定割合下がったら損切りする" },
+    { value: "thesis_broken", label: "買った理由が崩れたら見直す" },
+    { value: "earnings_deterioration", label: "業績や会社予想が悪化したら見直す" },
+    { value: "sector_weakness", label: "関連市場や市況が悪化したら見直す" },
+  ],
+  earnings_policy: [
+    { value: "hold", label: "決算をまたいで保有する" },
+    { value: "reduce", label: "決算前に一部減らす" },
+    { value: "avoid", label: "決算前に売却してまたがない" },
+    { value: "undecided", label: "まだ決めない" },
+  ],
+};
+
+function getOptions(question: {
+  question_key?: string;
+  question_type: string;
+  options?: unknown;
+}): QuestionOption[] {
+  if (Array.isArray(question.options)) {
+    return question.options.filter(
+      (option): option is QuestionOption =>
+        typeof option === "object" &&
+        option !== null &&
+        "value" in option &&
+        "label" in option &&
+        typeof option.value === "string" &&
+        typeof option.label === "string",
+    );
+  }
+
+  if (question.question_key) {
+    return DEFAULT_OPTIONS_BY_QUESTION_KEY[question.question_key] ?? [];
+  }
+
+  return [];
+}
+
 export function AnswerInput({
   question,
   answerText,
@@ -8,6 +68,7 @@ export function AnswerInput({
   onAnswerJsonChange,
 }: {
   question: {
+    question_key?: string;
     question_type: string;
     options?: unknown;
   };
@@ -16,12 +77,15 @@ export function AnswerInput({
   onAnswerTextChange: (value: string) => void;
   onAnswerJsonChange: (value: Record<string, unknown>) => void;
 }) {
-  if (question.question_type === "single_choice") {
-    const options = Array.isArray(question.options) ? question.options : [];
+  const options = getOptions(question);
+  const shouldUseGuidedMultipleChoice =
+    question.question_type === "multiple_choice" ||
+    (question.question_type === "free_text" && options.length > 0);
 
+  if (question.question_type === "single_choice") {
     return (
-      <div className="space-y-2">
-        {options.map((option: { value: string; label: string }) => (
+      <div className="space-y-3">
+        {options.map((option) => (
           <button
             key={option.value}
             type="button"
@@ -42,6 +106,74 @@ export function AnswerInput({
             {option.label}
           </button>
         ))}
+      </div>
+    );
+  }
+
+  if (shouldUseGuidedMultipleChoice) {
+    const selectedValues = Array.isArray(answerJson.values)
+      ? answerJson.values.filter((value): value is string => {
+          return typeof value === "string";
+        })
+      : [];
+    const selectedLabels = Array.isArray(answerJson.labels)
+      ? answerJson.labels.filter((label): label is string => {
+          return typeof label === "string";
+        })
+      : [];
+
+    return (
+      <div className="space-y-3">
+        <div className="grid gap-2">
+          {options.map((option) => {
+            const isSelected = selectedValues.includes(option.value);
+
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => {
+                  const nextValues = isSelected
+                    ? selectedValues.filter((value) => value !== option.value)
+                    : [...selectedValues, option.value];
+                  const nextLabels = isSelected
+                    ? selectedLabels.filter((label) => label !== option.label)
+                    : [...selectedLabels, option.label];
+
+                  onAnswerJsonChange({
+                    ...answerJson,
+                    values: nextValues,
+                    labels: nextLabels,
+                  });
+                  onAnswerTextChange(nextLabels.join("、"));
+                }}
+                className={[
+                  "w-full rounded-md border px-4 py-3 text-left text-sm",
+                  isSelected ? "border-black bg-gray-50" : "",
+                ].join(" ")}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <textarea
+          value={String(answerJson.note ?? "")}
+          onChange={(event) => {
+            const note = event.target.value;
+            onAnswerJsonChange({
+              ...answerJson,
+              note,
+            });
+            onAnswerTextChange(
+              [selectedLabels.join("、"), note].filter(Boolean).join("\n"),
+            );
+          }}
+          rows={3}
+          placeholder="補足があれば書いてください"
+          className="w-full rounded-md border px-3 py-2 text-sm"
+        />
       </div>
     );
   }
