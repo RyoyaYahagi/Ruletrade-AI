@@ -58,14 +58,17 @@ export function NewRuleForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 rounded-lg border p-6">
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-5 rounded-lg border border-[#e6e1d8] bg-[#fffdfa] p-6 shadow-[0_1px_2px_rgba(41,37,31,0.04)]"
+    >
       <div>
         <label className="text-sm font-medium">銘柄コード</label>
         <input
           value={ticker}
           onChange={(event) => setTicker(event.target.value)}
           placeholder="例: 6758"
-          className="mt-1 w-full rounded-md border px-3 py-2"
+          className="mt-1 w-full rounded-md border border-[#d8d2c8] bg-[#fffdfa] px-3 py-2"
           required
         />
       </div>
@@ -76,7 +79,7 @@ export function NewRuleForm() {
           value={companyName}
           onChange={(event) => setCompanyName(event.target.value)}
           placeholder="例: ソニーグループ"
-          className="mt-1 w-full rounded-md border px-3 py-2"
+          className="mt-1 w-full rounded-md border border-[#d8d2c8] bg-[#fffdfa] px-3 py-2"
         />
       </div>
 
@@ -86,7 +89,7 @@ export function NewRuleForm() {
           <input
             value={market}
             onChange={(event) => setMarket(event.target.value)}
-            className="mt-1 w-full rounded-md border px-3 py-2"
+            className="mt-1 w-full rounded-md border border-[#d8d2c8] bg-[#fffdfa] px-3 py-2"
           />
         </div>
 
@@ -95,7 +98,7 @@ export function NewRuleForm() {
           <select
             value={currency}
             onChange={(event) => setCurrency(event.target.value)}
-            className="mt-1 w-full rounded-md border px-3 py-2"
+            className="mt-1 w-full rounded-md border border-[#d8d2c8] bg-[#fffdfa] px-3 py-2"
           >
             <option value="JPY">JPY</option>
             <option value="USD">USD</option>
@@ -106,7 +109,7 @@ export function NewRuleForm() {
       </div>
 
       {errorMessage ? (
-        <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+        <p className="rounded-md border border-red-200 bg-red-50/80 p-3 text-sm text-red-700">
           {errorMessage}
         </p>
       ) : null}
@@ -114,7 +117,7 @@ export function NewRuleForm() {
       <button
         type="submit"
         disabled={isSubmitting || ticker.trim().length === 0}
-        className="w-full rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+        className="w-full rounded-md bg-[#315f52] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#294f45] disabled:opacity-50"
       >
         {isSubmitting ? "作成中..." : "ルール作成を始める"}
       </button>

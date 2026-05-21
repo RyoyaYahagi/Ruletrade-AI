@@ -38,14 +38,14 @@ export function AgentWorkbench() {
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <section className="border-b bg-muted/30">
+      <section className="border-b border-border/70 bg-background">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-8 sm:px-8">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
-              <p className="text-sm font-medium text-muted-foreground">
+              <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
                 Ruletrade-AI agent workbench
               </p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-normal sm:text-4xl">
+              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
                 AIと一緒に投資ルールを作成・レビューする
               </h1>
               <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">
@@ -66,7 +66,11 @@ export function AgentWorkbench() {
 
           <div className="grid gap-3 md:grid-cols-5">
             {agentDefinitions.map((agent) => (
-              <Card key={agent.role} size="sm" className="rounded-lg">
+              <Card
+                key={agent.role}
+                size="sm"
+                className="rounded-lg border-border/80 bg-card shadow-[0_1px_2px_rgba(41,37,31,0.04)]"
+              >
                 <CardHeader>
                   <CardTitle>{agent.name}</CardTitle>
                   <CardDescription>{agent.output}</CardDescription>
@@ -84,7 +88,7 @@ export function AgentWorkbench() {
 
       <section className="mx-auto grid max-w-7xl gap-5 px-5 py-6 sm:px-8 lg:grid-cols-[320px_1fr_360px]">
         <aside className="space-y-5">
-          <div className="rounded-lg border bg-background p-4">
+          <div className="rounded-lg border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
             <div className="flex items-center gap-2">
               <BrainCircuit className="size-4 text-muted-foreground" />
               <h2 className="text-sm font-medium">User intent</h2>
@@ -108,7 +112,7 @@ export function AgentWorkbench() {
             </div>
           </div>
 
-          <div className="rounded-lg border bg-background p-4">
+          <div className="rounded-lg border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
             <div className="flex items-center gap-2">
               <Database className="size-4 text-muted-foreground" />
               <h2 className="text-sm font-medium">Shared memory</h2>
@@ -146,7 +150,7 @@ export function AgentWorkbench() {
         </aside>
 
         <div className="space-y-5">
-          <div className="rounded-lg border bg-background p-5">
+          <div className="rounded-lg border border-border/80 bg-card p-5 shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <p className="text-xs font-medium uppercase text-muted-foreground">
@@ -181,7 +185,7 @@ export function AgentWorkbench() {
             </div>
           </div>
 
-          <div className="rounded-lg border bg-background p-5">
+          <div className="rounded-lg border border-border/80 bg-card p-5 shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
             <div className="flex items-center gap-2">
               <ShieldCheck className="size-4 text-muted-foreground" />
               <h2 className="text-sm font-medium">Evaluation evidence</h2>
@@ -208,7 +212,7 @@ export function AgentWorkbench() {
         </div>
 
         <aside className="space-y-5">
-          <div className="rounded-lg border bg-background p-4">
+          <div className="rounded-lg border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
             <div className="flex items-center gap-2">
               <AlertTriangle className="size-4 text-muted-foreground" />
               <h2 className="text-sm font-medium">AI review</h2>
@@ -229,7 +233,7 @@ export function AgentWorkbench() {
             </div>
           </div>
 
-          <div className="rounded-lg border bg-background p-4">
+          <div className="rounded-lg border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
             <h2 className="text-sm font-medium">Human approval boundary</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {sampleRule.approval.reason}

@@ -25,24 +25,28 @@ export default async function DashboardPage() {
   const { sessions } = await listRuleSessions({ userId: user.id });
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-5 py-8 sm:px-8">
-      <div className="flex flex-col gap-4 border-b pb-6 sm:flex-row sm:items-start sm:justify-between">
+    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 bg-[#f7f6f2] px-5 py-8 text-[#2d2a25] sm:px-8">
+      <div className="flex flex-col gap-4 border-b border-[#e6e1d8] pb-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-muted-foreground">Dashboard</p>
-          <h1 className="mt-2 text-2xl font-semibold">Ruletrade-AI</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+            Dashboard
+          </p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight">
+            Ruletrade-AI
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
             AIと一緒に、買う前の投資ルールを整理します。
           </p>
         </div>
         <LogoutButton />
       </div>
 
-      <section className="rounded-lg border bg-background p-5">
+      <section className="rounded-lg border border-[#e6e1d8] bg-[#fffdfa] p-5 shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-medium">投資ルール作成</h2>
           <Link
             href="/rules/new"
-            className="rounded-md bg-black px-4 py-2 text-sm text-white"
+            className="rounded-md bg-[#315f52] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#294f45]"
           >
             新しいルールを作る
           </Link>
@@ -60,7 +64,7 @@ export default async function DashboardPage() {
               <li key={session.id}>
                 <Link
                   href={`/rules/${session.id}`}
-                  className="flex items-center justify-between rounded-lg border bg-background p-4 hover:bg-muted/50"
+                  className="group flex items-center justify-between rounded-lg border border-[#e6e1d8] bg-[#fffdfa] p-4 shadow-[0_1px_2px_rgba(41,37,31,0.03)] transition-colors hover:bg-[#eef5ef]"
                 >
                   <div>
                     <p className="font-medium">
@@ -74,7 +78,7 @@ export default async function DashboardPage() {
                         : ""}
                     </p>
                   </div>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-sm text-muted-foreground transition-colors group-hover:text-foreground">
                     続きを見る →
                   </span>
                 </Link>

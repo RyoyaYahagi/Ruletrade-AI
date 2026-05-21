@@ -55,23 +55,23 @@ export function FinalizeRuleButton({
   }
 
   return (
-    <section className="rounded-lg border p-6">
+    <section className="rounded-lg border border-[#e6e1d8] bg-[#fffdfa] p-6 shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
       <h2 className="font-semibold">完成保存</h2>
 
-      <p className="mt-2 text-sm text-muted-foreground">
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">
         完成度スコアが十分になったら、ルールを完成版として保存できます。
       </p>
 
       <p className="mt-3 text-sm">現在のスコア: {completionScore ?? 0}/100</p>
 
       {message ? (
-        <p className="mt-3 rounded-md bg-green-50 p-3 text-sm text-green-700">
+        <p className="mt-3 rounded-md border border-emerald-200 bg-emerald-50/80 p-3 text-sm text-emerald-700">
           {message}
         </p>
       ) : null}
 
       {errorMessage ? (
-        <p className="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-700">
+        <p className="mt-3 rounded-md border border-red-200 bg-red-50/80 p-3 text-sm text-red-700">
           {errorMessage}
         </p>
       ) : null}
@@ -80,7 +80,7 @@ export function FinalizeRuleButton({
         type="button"
         onClick={() => void handleFinalize()}
         disabled={isSaving || !canFinalize}
-        className="mt-4 w-full rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+        className="mt-4 w-full rounded-md bg-[#315f52] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#294f45] disabled:opacity-50"
       >
         {isSaving ? "保存中..." : "完成版として保存"}
       </button>

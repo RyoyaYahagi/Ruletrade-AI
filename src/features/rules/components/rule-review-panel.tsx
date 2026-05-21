@@ -21,7 +21,7 @@ export function RuleReviewPanel({
 }) {
   if (!review) {
     return (
-      <section className="rounded-lg border p-6">
+      <section className="rounded-lg border border-[#e6e1d8] bg-[#fffdfa] p-6 shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
         <h2 className="font-semibold">レビュー結果</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           まだAIレビューは実行されていません。
@@ -32,7 +32,7 @@ export function RuleReviewPanel({
 
   if (review.safety_passed === false) {
     return (
-      <section className="rounded-lg border border-amber-200 bg-amber-50 p-6">
+      <section className="rounded-lg border border-amber-200 bg-amber-50/80 p-6">
         <h2 className="font-semibold text-amber-900">
           レビューを表示できません
         </h2>
@@ -44,7 +44,7 @@ export function RuleReviewPanel({
   }
 
   return (
-    <section className="space-y-4 rounded-lg border p-6">
+    <section className="space-y-4 rounded-lg border border-[#e6e1d8] bg-[#fffdfa] p-6 shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
       <h2 className="text-lg font-semibold">レビュー結果</h2>
 
       <CompletionScoreCard score={review.completion_score} />
@@ -52,7 +52,9 @@ export function RuleReviewPanel({
       {review.summary ? (
         <div>
           <p className="text-xs font-medium text-muted-foreground">Summary</p>
-          <p className="mt-1 whitespace-pre-wrap text-sm">{review.summary}</p>
+          <p className="mt-1 whitespace-pre-wrap text-sm leading-6">
+            {review.summary}
+          </p>
         </div>
       ) : null}
 

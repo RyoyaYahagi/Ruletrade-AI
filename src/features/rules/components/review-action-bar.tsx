@@ -48,11 +48,11 @@ export function ReviewActionBar({
   }
 
   return (
-    <section className="rounded-lg border p-6">
+    <section className="rounded-lg border border-[#e6e1d8] bg-[#fffdfa] p-6 shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-semibold">AIレビュー</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
             ルールの抜け漏れを確認し、必要な追加質問を生成します。
           </p>
         </div>
@@ -61,7 +61,7 @@ export function ReviewActionBar({
           type="button"
           onClick={() => void handleReview()}
           disabled={isReviewing}
-          className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+          className="rounded-md bg-[#315f52] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#294f45] disabled:opacity-50"
         >
           {isReviewing ? "レビュー中..." : "AIレビューを実行"}
         </button>

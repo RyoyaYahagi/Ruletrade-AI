@@ -57,7 +57,7 @@ export function RuleSessionShell({ sessionId }: { sessionId: string }) {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border p-6 text-sm text-muted-foreground">
+      <div className="rounded-lg border border-[#e6e1d8] bg-[#fffdfa] p-6 text-sm text-muted-foreground shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
         読み込み中...
       </div>
     );
@@ -65,7 +65,7 @@ export function RuleSessionShell({ sessionId }: { sessionId: string }) {
 
   if (errorMessage) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-6">
+      <div className="rounded-lg border border-red-200 bg-red-50/80 p-6">
         <p className="text-sm text-red-700">{errorMessage}</p>
         <button
           type="button"
@@ -80,7 +80,7 @@ export function RuleSessionShell({ sessionId }: { sessionId: string }) {
 
   if (!data || !isRuleSessionData(data)) {
     return (
-      <div className="rounded-lg border p-6 text-sm text-muted-foreground">
+      <div className="rounded-lg border border-[#e6e1d8] bg-[#fffdfa] p-6 text-sm text-muted-foreground shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
         ルール作成セッションが見つかりません。
       </div>
     );
@@ -93,7 +93,7 @@ export function RuleSessionShell({ sessionId }: { sessionId: string }) {
   );
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
+    <div className="grid gap-6 text-[#2d2a25] lg:grid-cols-[minmax(0,1fr)_400px]">
       <section className="space-y-6">
         <div>
           <Link
@@ -102,11 +102,11 @@ export function RuleSessionShell({ sessionId }: { sessionId: string }) {
           >
             ← ダッシュボードへ戻る
           </Link>
-          <h1 className="mt-2 text-2xl font-bold">
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight">
             {session.ticker}
             {session.company_name ? ` / ${session.company_name}` : ""}
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             質問に答えながら、買い方・損切り・利確・最大投資比率を整理します。
           </p>
         </div>
@@ -118,7 +118,7 @@ export function RuleSessionShell({ sessionId }: { sessionId: string }) {
             onSaved={() => void reload()}
           />
         ) : (
-          <div className="rounded-lg border p-6">
+          <div className="rounded-lg border border-[#e6e1d8] bg-[#fffdfa] p-6 shadow-[0_1px_2px_rgba(41,37,31,0.04)]">
             <h2 className="font-semibold">質問はすべて回答済みです</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               AIレビューを実行して、不足項目や改善点を確認しましょう。

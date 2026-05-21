@@ -2,7 +2,7 @@ export function CompletionScoreCard({ score }: { score: number | null }) {
   const safeScore = score ?? 0;
 
   return (
-    <div className="rounded-lg bg-gray-50 p-4">
+    <div className="rounded-lg border border-border/70 bg-muted/45 p-4">
       <div className="flex items-end justify-between">
         <div>
           <p className="text-xs font-medium text-muted-foreground">
@@ -21,9 +21,9 @@ export function CompletionScoreCard({ score }: { score: number | null }) {
         </p>
       </div>
 
-      <div className="mt-4 h-2 rounded-full bg-gray-200">
+      <div className="mt-4 h-2 rounded-full bg-border/70">
         <div
-          className="h-2 rounded-full bg-black"
+          className="h-2 rounded-full bg-primary"
           style={{
             width: `${Math.min(100, Math.max(0, safeScore))}%`,
           }}

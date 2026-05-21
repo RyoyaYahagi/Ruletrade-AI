@@ -170,8 +170,8 @@ export function AnswerInput({
                   onAnswerTextChange(nextLabels.join("、"));
                 }}
                 className={[
-                  "w-full rounded-md border px-4 py-3 text-left text-sm",
-                  isSelected ? "border-black bg-gray-50" : "",
+                  "w-full rounded-md border border-[#e6e1d8] bg-[#fffdfa] px-4 py-3 text-left text-sm leading-6 transition-colors hover:bg-[#eef5ef]",
+                  isSelected ? "border-[#315f52] bg-[#e8f2ec] text-[#24483f]" : "",
                 ].join(" ")}
               >
                 {option.label}
@@ -194,7 +194,7 @@ export function AnswerInput({
           }}
           rows={3}
           placeholder="自分の基準に合わせて数値や条件を少し具体化できます"
-          className="w-full rounded-md border px-3 py-2 text-sm"
+          className="w-full rounded-md border border-[#d8d2c8] bg-[#fffdfa] px-3 py-2 text-sm leading-6"
         />
       </div>
     );
@@ -215,9 +215,9 @@ export function AnswerInput({
               onAnswerTextChange(option.label);
             }}
             className={[
-              "w-full rounded-md border px-4 py-3 text-left text-sm",
+              "w-full rounded-md border border-[#e6e1d8] bg-[#fffdfa] px-4 py-3 text-left text-sm leading-6 transition-colors hover:bg-[#eef5ef]",
               answerJson.value === option.value
-                ? "border-black bg-gray-50"
+                ? "border-[#315f52] bg-[#e8f2ec] text-[#24483f]"
                 : "",
             ].join(" ")}
           >
@@ -234,7 +234,7 @@ export function AnswerInput({
         <input
           type="number"
           placeholder="下限"
-          className="rounded-md border px-3 py-2"
+          className="rounded-md border border-[#d8d2c8] bg-[#fffdfa] px-3 py-2"
           onChange={(event) => {
             const value = event.target.value;
             onAnswerJsonChange({
@@ -246,7 +246,7 @@ export function AnswerInput({
         <input
           type="number"
           placeholder="上限"
-          className="rounded-md border px-3 py-2"
+          className="rounded-md border border-[#d8d2c8] bg-[#fffdfa] px-3 py-2"
           onChange={(event) => {
             const value = event.target.value;
             onAnswerJsonChange({
@@ -256,7 +256,7 @@ export function AnswerInput({
           }}
         />
         <select
-          className="rounded-md border px-3 py-2"
+          className="rounded-md border border-[#d8d2c8] bg-[#fffdfa] px-3 py-2"
           value={String(answerJson.currency ?? "JPY")}
           onChange={(event) => {
             onAnswerJsonChange({
@@ -285,7 +285,7 @@ export function AnswerInput({
             });
             onAnswerTextChange("はい");
           }}
-          className="rounded-md border px-4 py-3 text-sm"
+          className="rounded-md border border-[#e6e1d8] bg-[#fffdfa] px-4 py-3 text-sm transition-colors hover:bg-[#eef5ef]"
         >
           はい
         </button>
@@ -299,7 +299,7 @@ export function AnswerInput({
             });
             onAnswerTextChange("いいえ");
           }}
-          className="rounded-md border px-4 py-3 text-sm"
+          className="rounded-md border border-[#e6e1d8] bg-[#fffdfa] px-4 py-3 text-sm transition-colors hover:bg-[#eef5ef]"
         >
           いいえ
         </button>
@@ -318,7 +318,7 @@ export function AnswerInput({
       }}
       rows={5}
       placeholder="ここに回答を書いてください"
-      className="w-full rounded-md border px-3 py-2"
+      className="w-full rounded-md border border-[#d8d2c8] bg-[#fffdfa] px-3 py-2 leading-6"
     />
   );
 }
