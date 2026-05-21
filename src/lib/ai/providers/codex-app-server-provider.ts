@@ -23,6 +23,16 @@ export function getCodexAppServerModel(): string {
   return process.env.CODEX_APP_SERVER_MODEL ?? DEFAULT_MODEL;
 }
 
+export function getCodexAppServerTimeoutMs(): number {
+  const raw = process.env.CODEX_APP_SERVER_TIMEOUT_MS;
+  if (raw) {
+    const value = Number(raw);
+    if (Number.isFinite(value) && value > 0) return value;
+  }
+
+  return Math.max(getAITimeoutMs(), 120_000);
+}
+
 type Notification = { method: string; params: unknown };
 type NotificationHandler = (msg: Notification) => void;
 
@@ -281,7 +291,7 @@ export class CodexAppServerProvider implements AIProvider {
     params: GenerateObjectParams<TSchema>,
   ): Promise<GenerateObjectResult<z.infer<TSchema>>> {
     const startedAt = Date.now();
-    const timeoutMs = getAITimeoutMs();
+    const timeoutMs = getCodexAppServerTimeoutMs();
     let client: AppServerClient | null = null;
 
     try {
@@ -334,7 +344,7 @@ export class CodexAppServerProvider implements AIProvider {
 
   async generateText(params: GenerateTextParams): Promise<GenerateTextResult> {
     const startedAt = Date.now();
-    const timeoutMs = getAITimeoutMs();
+    const timeoutMs = getCodexAppServerTimeoutMs();
     let client: AppServerClient | null = null;
 
     try {

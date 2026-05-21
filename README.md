@@ -188,6 +188,19 @@ Local development starts with the mock provider.
 AI_PROVIDER=mock
 ```
 
+When using the local Codex app server for development, start the WebSocket
+server and allow a longer timeout because the first turn may include app-server
+and MCP initialization.
+
+```bash
+codex app-server --listen ws://127.0.0.1:8765
+```
+
+```env
+AI_PROVIDER=codex-app-server
+CODEX_APP_SERVER_TIMEOUT_MS=120000
+```
+
 Development-only assistant tooling can be documented separately from production AI execution.
 
 ```env
