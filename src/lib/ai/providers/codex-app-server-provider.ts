@@ -1,6 +1,5 @@
 import "server-only";
 
-import { zodToJsonSchema } from "zod-to-json-schema";
 import type { z } from "zod";
 import { AIProviderError } from "@/lib/ai/ai-provider-error";
 import { getAITimeoutMs } from "@/lib/ai/model-config";
@@ -166,7 +165,6 @@ function runTurn(
   threadId: string,
   userText: string,
   timeoutMs: number,
-  outputSchema?: unknown,
 ): Promise<{ text: string }> {
   return new Promise((resolve, reject) => {
     let collected = "";
@@ -224,9 +222,6 @@ function runTurn(
       threadId,
       input: [{ type: "text", text: userText, text_elements: [] }],
     };
-    if (outputSchema !== undefined) {
-      turnParams.outputSchema = outputSchema;
-    }
 
     client.request("turn/start", turnParams).catch((e: unknown) => {
       clearTimeout(timer);
@@ -298,18 +293,8 @@ export class CodexAppServerProvider implements AIProvider {
       )?.content;
       const threadId = await startThread(client, this.model, systemPrompt);
       const userText = buildUserText(params.messages, params.schemaName);
-      const outputSchema = zodToJsonSchema(
-        params.schema as unknown as Parameters<typeof zodToJsonSchema>[0],
-        params.schemaName,
-      );
 
-      const { text } = await runTurn(
-        client,
-        threadId,
-        userText,
-        timeoutMs,
-        outputSchema,
-      );
+      const { text } = await runTurn(client, threadId, userText, timeoutMs);
 
       const parsedJson = parseJsonFromText(text);
       const validated = params.schema.safeParse(parsedJson);
