@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { CreateRuleSessionFromPositionButton } from "@/features/portfolio/components/create-rule-session-from-position-button";
 
 type DbPosition = {
   id: string;
@@ -409,7 +411,19 @@ export function PortfolioPositionTable() {
                     )}
                   </td>
                   <td className="py-2 text-right">
-                    {position.rule_session_id ? "あり" : "未設定"}
+                    {position.rule_session_id ? (
+                      <Link
+                        href={`/rules/${position.rule_session_id}`}
+                        className="text-primary underline"
+                        data-testid="portfolio-position-rule-link"
+                      >
+                        ルールを見る
+                      </Link>
+                    ) : (
+                      <CreateRuleSessionFromPositionButton
+                        positionId={position.id}
+                      />
+                    )}
                   </td>
                 </tr>
               ))}
