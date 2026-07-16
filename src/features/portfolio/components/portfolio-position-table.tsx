@@ -50,8 +50,20 @@ function getMarketLabel(market: string | null) {
   return MARKET_LABELS[market ?? "unknown"] ?? market ?? "未設定";
 }
 
-function getMarketValue(position: DbPosition) {
+function getMarketValue(position: Pick<DbPosition, "market_value">) {
   return Number(position.market_value ?? 0);
+}
+
+export function getDisplayMarketValue(
+  position: Pick<DbPosition, "market_value" | "currency">,
+  showJpy: boolean,
+  usdJpyRate: number,
+) {
+  const marketValue = getMarketValue(position);
+
+  return showJpy && position.currency === "USD"
+    ? marketValue * usdJpyRate
+    : marketValue;
 }
 
 export function PortfolioPositionTable() {
@@ -105,7 +117,8 @@ export function PortfolioPositionTable() {
         .toLowerCase();
 
       return (
-        (normalizedSearch === "" || searchableText.includes(normalizedSearch)) &&
+        (normalizedSearch === "" ||
+          searchableText.includes(normalizedSearch)) &&
         (marketFilter === "all" || market === marketFilter) &&
         (assetTypeFilter === "all" || assetType === assetTypeFilter) &&
         (sectorFilter === "all" || sector === sectorFilter)
@@ -114,10 +127,16 @@ export function PortfolioPositionTable() {
 
     return nextPositions.sort((a, b) => {
       if (sortKey === "marketValueDesc") {
-        return getMarketValue(b) - getMarketValue(a);
+        return (
+          getDisplayMarketValue(b, showJpy, usdJpyRate) -
+          getDisplayMarketValue(a, showJpy, usdJpyRate)
+        );
       }
       if (sortKey === "marketValueAsc") {
-        return getMarketValue(a) - getMarketValue(b);
+        return (
+          getDisplayMarketValue(a, showJpy, usdJpyRate) -
+          getDisplayMarketValue(b, showJpy, usdJpyRate)
+        );
       }
       if (sortKey === "nameAsc") {
         return (a.company_name ?? a.ticker).localeCompare(
@@ -127,7 +146,16 @@ export function PortfolioPositionTable() {
       }
       return a.ticker.localeCompare(b.ticker, "ja");
     });
-  }, [assetTypeFilter, marketFilter, positions, searchTerm, sectorFilter, sortKey]);
+  }, [
+    assetTypeFilter,
+    marketFilter,
+    positions,
+    searchTerm,
+    sectorFilter,
+    showJpy,
+    sortKey,
+    usdJpyRate,
+  ]);
 
   function clearFilters() {
     setSearchTerm("");
@@ -176,7 +204,10 @@ export function PortfolioPositionTable() {
 
       {hasUsdPositions && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <label className="flex items-center gap-1.5" htmlFor="portfolio-jpy-toggle">
+          <label
+            className="flex items-center gap-1.5"
+            htmlFor="portfolio-jpy-toggle"
+          >
             <input
               id="portfolio-jpy-toggle"
               type="checkbox"
@@ -208,7 +239,10 @@ export function PortfolioPositionTable() {
 
       <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
         <div className="xl:col-span-2">
-          <label htmlFor="position-search" className="block text-xs font-medium">
+          <label
+            htmlFor="position-search"
+            className="block text-xs font-medium"
+          >
             銘柄を検索
           </label>
           <input
@@ -239,7 +273,10 @@ export function PortfolioPositionTable() {
           </select>
         </div>
         <div>
-          <label htmlFor="position-market-filter" className="block text-xs font-medium">
+          <label
+            htmlFor="position-market-filter"
+            className="block text-xs font-medium"
+          >
             市場
           </label>
           <select
@@ -260,7 +297,10 @@ export function PortfolioPositionTable() {
           </select>
         </div>
         <div>
-          <label htmlFor="position-asset-type-filter" className="block text-xs font-medium">
+          <label
+            htmlFor="position-asset-type-filter"
+            className="block text-xs font-medium"
+          >
             種類
           </label>
           <select
@@ -281,7 +321,10 @@ export function PortfolioPositionTable() {
           </select>
         </div>
         <div>
-          <label htmlFor="position-sector-filter" className="block text-xs font-medium">
+          <label
+            htmlFor="position-sector-filter"
+            className="block text-xs font-medium"
+          >
             セクター
           </label>
           <select
@@ -349,7 +392,11 @@ export function PortfolioPositionTable() {
                       <>
                         <div>
                           {Math.round(
-                            getMarketValue(position) * usdJpyRate,
+                            getDisplayMarketValue(
+                              position,
+                              showJpy,
+                              usdJpyRate,
+                            ),
                           ).toLocaleString()}{" "}
                           円
                         </div>
