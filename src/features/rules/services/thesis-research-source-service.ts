@@ -22,6 +22,7 @@ const FETCH_TIMEOUT_MS = 12_000;
 const MAX_FETCHED_HTML_CHARS = 300_000;
 const MAX_FETCHED_TEXT_CHARS = 40_000;
 const MAX_SOURCE_EXCERPT_CHARS = 1_500;
+const SOURCE_EXTRACTION_VERSION = "2";
 type LooseRow = Record<string, unknown>;
 
 type SourceRow = {
@@ -170,7 +171,7 @@ export async function getThesisResearchSourceVersion(params: {
   ]
     .filter((value): value is string => typeof value === "string" && value.length > 0)
     .sort((left, right) => Date.parse(right) - Date.parse(left));
-  return `${timestamps[0] ?? "none"}|search:${getThesisSearchSourceVersion()}`;
+  return `${timestamps[0] ?? "none"}|search:${getThesisSearchSourceVersion()}|extract:${SOURCE_EXTRACTION_VERSION}`;
 }
 
 export async function collectThesisResearchSources(params: {
@@ -427,7 +428,9 @@ async function fetchPublicSource(url: string) {
         url,
       }).markdown.slice(0, MAX_FETCHED_TEXT_CHARS).trim()
     : raw.slice(0, MAX_FETCHED_TEXT_CHARS).trim();
-  if (content.length < 30) throw new Error("本文を抽出できませんでした");
+  if (content.length < 30 || !/[。！？.!?]/.test(content)) {
+    throw new Error("本文を抽出できませんでした");
+  }
   return {
     content,
     excerpt: content.slice(0, MAX_SOURCE_EXCERPT_CHARS),

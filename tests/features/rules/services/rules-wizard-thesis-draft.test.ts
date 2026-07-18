@@ -483,6 +483,56 @@ describe("generateThesisDraft", () => {
     ]);
   });
 
+  it("accepts visible text when Markdown formatting is between quoted words", async () => {
+    await db.from("user_documents").insert({
+      id: "document-markdown-1",
+      user_id: "user-a",
+      title: "装飾付き資料",
+      document_type: "note",
+      document_kind: "note",
+      ticker: "7203",
+      extracted_text: "# 成長方針\n**本文の説明として**[受注残](https://example.com/orders)が増加しています。",
+      source_url: "https://example.com/markdown-note",
+    });
+
+    vi.mocked(callAi).mockResolvedValue({
+      ok: true,
+      data: {
+        thesis: "装飾付き資料から作成した仮説",
+        thesisSegments: [{ text: "装飾付き資料から作成した仮説", sourceRefs: ["S2"] }],
+        evidence: [
+          {
+            sourceRef: "S2",
+            quote: "本文の説明として受注残が増加しています。",
+            reason: "本文",
+          },
+        ],
+        growthDefinition: "受注残が増加すること。",
+        growthIndicators: ["受注残"],
+        nearTermFactors: ["決算"],
+        invalidationConditions: ["受注残が減少する"],
+        breakers: [
+          { description: "1", newsKeywords: [], sourceRefs: ["S2"] },
+          { description: "2", newsKeywords: [], sourceRefs: ["S2"] },
+          { description: "3", newsKeywords: [], sourceRefs: ["S2"] },
+          { description: "4", newsKeywords: [], sourceRefs: ["S2"] },
+        ],
+      },
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+      model: "mock",
+      estimatedCostUsd: 0,
+    });
+
+    const result = await generateThesisDraft({
+      userId: "user-a",
+      sessionId: "session-a",
+    });
+
+    expect(result.evidence[0]?.quote).toBe(
+      "本文の説明として受注残が増加しています。",
+    );
+  });
+
   it("stops before the AI call when the monthly cost limit is exceeded", async () => {
     const { getMonthlyCostPeriod } = await import(
       "@/lib/cost-limit/cost-limit-period"

@@ -188,6 +188,38 @@ describe("thesis research source service", () => {
     expect(result.sources[2].content).toContain("売上: 1,000 JPY");
   });
 
+  it("ナビゲーションだけのHTMLを調査ソースとして採用しない", async () => {
+    await service.addThesisResearchSource({
+      userId: "user-a",
+      input: {
+        ticker: "7203",
+        market: "JP",
+        sourceType: "company_ir",
+        url: "https://example.com/navigation-only",
+        title: "決算説明資料",
+        publisher: "A社",
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          "<html><body><nav>会社情報 製品情報 IR情報 ニュース</nav></body></html>",
+          { headers: { "content-type": "text/html" } },
+        ),
+      ),
+    );
+
+    const result = await service.collectThesisResearchSources({
+      userId: "user-a",
+      ticker: "7203",
+      market: "JP",
+    });
+
+    expect(result.sources).toEqual([]);
+    expect(result.errors).toEqual(["決算説明資料: 本文を抽出できませんでした"]);
+  });
+
   it("取得に失敗した登録ソースを一般論に置き換えずエラーとして返す", async () => {
     await service.addThesisResearchSource({
       userId: "user-a",

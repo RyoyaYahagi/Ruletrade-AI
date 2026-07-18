@@ -572,7 +572,18 @@ function containsNormalized(content: string, quote: string) {
 }
 
 function normalizeText(value: string) {
-  return value.replace(/\s+/g, " ").trim();
+  return value
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .split("\n")
+    .filter((line) => !/^\s*#{1,6}\s/.test(line))
+    .join("\n")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/<\/?[a-z][^>]*>/gi, " ")
+    .replace(/[\*_`~]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function stripMarkdownHeadingLines(value: string) {
