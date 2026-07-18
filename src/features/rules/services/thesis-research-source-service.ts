@@ -3,9 +3,15 @@ import "server-only";
 import { createDatabaseClient } from "@/lib/db/database-client";
 import { AppError } from "@/lib/errors/app-error";
 import { ThesisResearchSourceInputSchema } from "@/schemas/rules/thesis-research-schema";
+import { JSDOM } from "jsdom";
 import { convertHtmlToMarkdown } from "@/lib/html/html-to-markdown";
 import {
+  convertPdfTextToMarkdown,
+  extractPdfText,
+} from "@/features/documents/services/pdf-text-extractor";
+import {
   assertPublicHttpsUrl,
+  isPublicHttpsUrl,
 } from "@/features/rules/services/thesis-research-url-service";
 export { assertPublicHttpsUrl };
 import {
@@ -21,7 +27,10 @@ import type {
 const FETCH_TIMEOUT_MS = 12_000;
 const MAX_FETCHED_HTML_CHARS = 300_000;
 const MAX_FETCHED_TEXT_CHARS = 40_000;
+const MAX_FETCHED_PDF_BYTES = 15_000_000;
+const MAX_LINKED_PDF_CANDIDATES = 3;
 const MAX_SOURCE_EXCERPT_CHARS = 1_500;
+const SOURCE_EXTRACTION_VERSION = "3";
 type LooseRow = Record<string, unknown>;
 
 type SourceRow = {
@@ -170,7 +179,7 @@ export async function getThesisResearchSourceVersion(params: {
   ]
     .filter((value): value is string => typeof value === "string" && value.length > 0)
     .sort((left, right) => Date.parse(right) - Date.parse(left));
-  return `${timestamps[0] ?? "none"}|search:${getThesisSearchSourceVersion()}`;
+  return `${timestamps[0] ?? "none"}|search:${getThesisSearchSourceVersion()}|extract:${SOURCE_EXTRACTION_VERSION}`;
 }
 
 export async function collectThesisResearchSources(params: {
@@ -230,7 +239,7 @@ export async function collectThesisResearchSources(params: {
           source: toPublicSource({
             id: String(row.id),
             source_type: row.source_type as ThesisResearchSourceType,
-            url: normalizeExternalUrl(String(row.url)),
+            url: normalizeExternalUrl(fetched.url),
             title: String(row.title),
             publisher: String(row.publisher),
             published_at: row.published_at == null ? null : String(row.published_at),
@@ -408,16 +417,27 @@ function formatNumber(value: unknown) {
   return Number.isFinite(number) ? number.toLocaleString("ja-JP") : "未取得";
 }
 
-async function fetchPublicSource(url: string) {
+type FetchedSource = {
+  url: string;
+  content: string;
+  excerpt: string;
+  highlightText: string;
+};
+
+async function fetchPublicSource(url: string): Promise<FetchedSource> {
   assertPublicHttpsUrl(url);
-  const response = await fetch(url, {
-    redirect: "error",
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    headers: { Accept: "text/html,text/plain;q=0.9" },
-  });
+  const response = await fetchSourceResponse(url);
   if (!response.ok) throw new Error(`取得失敗: HTTP ${response.status}`);
-  const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.includes("text/html") && !contentType.includes("text/plain")) {
+  const contentType = (
+    response.headers.get("content-type") ?? ""
+  ).toLowerCase();
+  if (isPdfResponse({ url, contentType })) {
+    return parsePdfResponse({ url, response });
+  }
+  if (
+    !contentType.includes("text/html") &&
+    !contentType.includes("text/plain")
+  ) {
     throw new Error("HTMLまたはテキスト形式ではありません");
   }
   const raw = await response.text();
@@ -425,12 +445,164 @@ async function fetchPublicSource(url: string) {
     ? convertHtmlToMarkdown({
         html: raw.slice(0, MAX_FETCHED_HTML_CHARS),
         url,
-      }).markdown.slice(0, MAX_FETCHED_TEXT_CHARS).trim()
+      })
+        .markdown.slice(0, MAX_FETCHED_TEXT_CHARS)
+        .trim()
     : raw.slice(0, MAX_FETCHED_TEXT_CHARS).trim();
-  if (content.length < 30) throw new Error("本文を抽出できませんでした");
+  if (isUsableSourceContent(content)) {
+    return buildFetchedSource({ url, content });
+  }
+
+  if (contentType.includes("text/html")) {
+    const linkedPdf = await fetchLinkedPdfSource({ html: raw, sourceUrl: url });
+    if (linkedPdf) return linkedPdf;
+  }
+
+  throw new Error("本文を抽出できませんでした");
+}
+
+async function fetchLinkedPdfSource(params: {
+  html: string;
+  sourceUrl: string;
+}) {
+  const candidates = findLinkedPdfUrls(params);
+  let lastError: unknown;
+  for (const url of candidates.slice(0, MAX_LINKED_PDF_CANDIDATES)) {
+    try {
+      const response = await fetchSourceResponse(url);
+      if (!response.ok) throw new Error(`取得失敗: HTTP ${response.status}`);
+      const contentType = response.headers.get("content-type") ?? "";
+      if (!isPdfResponse({ url, contentType })) {
+        throw new Error("リンク先がPDF形式ではありません");
+      }
+      return parsePdfResponse({ url, response });
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (lastError && candidates.length > 0) {
+    throw lastError;
+  }
+  return null;
+}
+
+function findLinkedPdfUrls(params: { html: string; sourceUrl: string }) {
+  const document = new JSDOM(params.html, { url: params.sourceUrl }).window
+    .document;
+  return Array.from(document.querySelectorAll("a[href]"))
+    .map((anchor) => {
+      const href = anchor.getAttribute("href");
+      if (!href) return null;
+      let url: URL;
+      try {
+        url = new URL(href, params.sourceUrl);
+      } catch {
+        return null;
+      }
+      url.hash = "";
+      const descriptor =
+        `${anchor.textContent ?? ""} ${url.pathname}`.toLowerCase();
+      const looksLikePdfLink =
+        isPdfUrl(url) ||
+        /pdf|決算|業績|説明資料|financial|earnings|results|presentation|material/.test(
+          descriptor,
+        );
+      if (!isPublicHttpsUrl(url.toString()) || !looksLikePdfLink) return null;
+      const priority =
+        /決算|業績|説明資料|financial|earnings|results|presentation|material/.test(
+          descriptor,
+        )
+          ? 1
+          : 0;
+      return { url: url.toString(), priority };
+    })
+    .filter((item): item is { url: string; priority: number } => item !== null)
+    .sort((left, right) => right.priority - left.priority)
+    .filter(
+      (item, index, items) =>
+        items.findIndex((candidate) => candidate.url === item.url) === index,
+    )
+    .map((item) => item.url);
+}
+
+async function fetchSourceResponse(url: string) {
+  return fetch(url, {
+    redirect: "error",
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    headers: { Accept: "text/html,application/pdf,text/plain;q=0.9" },
+  });
+}
+
+function isPdfResponse(params: { url: string; contentType: string }) {
+  return (
+    params.contentType.toLowerCase().includes("application/pdf") ||
+    isPdfUrl(new URL(params.url))
+  );
+}
+
+function isPdfUrl(url: URL) {
+  return url.pathname.toLowerCase().endsWith(".pdf");
+}
+
+async function parsePdfResponse(params: {
+  url: string;
+  response: Response;
+}): Promise<FetchedSource> {
+  const bytes = await readResponseBytes(params.response, MAX_FETCHED_PDF_BYTES);
+  const extractedText = await extractPdfText(bytes);
+  const content = convertPdfTextToMarkdown(extractedText)
+    .slice(0, MAX_FETCHED_TEXT_CHARS)
+    .trim();
+  if (content.length < 30) {
+    throw new Error("PDF本文を抽出できませんでした");
+  }
+  return buildFetchedSource({ url: params.url, content });
+}
+
+function buildFetchedSource(params: { url: string; content: string }) {
   return {
-    content,
-    excerpt: content.slice(0, MAX_SOURCE_EXCERPT_CHARS),
-    highlightText: chooseHighlightText(content),
+    url: params.url,
+    content: params.content,
+    excerpt: params.content.slice(0, MAX_SOURCE_EXCERPT_CHARS),
+    highlightText: chooseHighlightText(params.content),
   };
+}
+
+function isUsableSourceContent(content: string) {
+  const text = content
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/https?:\/\/\S+/g, " ")
+    .trim();
+  return text.length >= 30 && /[。！？.!?]/.test(text);
+}
+
+async function readResponseBytes(response: Response, maxBytes: number) {
+  const declaredLength = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    throw new Error("PDFのサイズが上限を超えています");
+  }
+
+  if (!response.body) {
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (bytes.byteLength > maxBytes)
+      throw new Error("PDFのサイズが上限を超えています");
+    return bytes;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      totalBytes += chunk.value.byteLength;
+      if (totalBytes > maxBytes)
+        throw new Error("PDFのサイズが上限を超えています");
+      chunks.push(Buffer.from(chunk.value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks, totalBytes);
 }

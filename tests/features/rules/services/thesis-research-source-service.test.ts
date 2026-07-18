@@ -4,6 +4,9 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const mockPdfParse = vi.hoisted(() => vi.fn());
+vi.mock("pdf-parse", () => ({ default: mockPdfParse }));
+
 describe("thesis research source service", () => {
   const originalDatabasePath = process.env.SQLITE_DATABASE_PATH;
   const originalSearchApiKey = process.env.THESIS_SEARCH_API_KEY;
@@ -15,6 +18,7 @@ describe("thesis research source service", () => {
   beforeEach(async () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "ruletrade-thesis-source-"));
     process.env.SQLITE_DATABASE_PATH = path.join(tempDir, "test.sqlite");
+    mockPdfParse.mockReset();
     vi.resetModules();
     service = await import("@/features/rules/services/thesis-research-source-service");
     const databaseModule = await import("@/lib/db/sqlite-client");
@@ -186,6 +190,88 @@ describe("thesis research source service", () => {
     ]);
     expect(result.sources.map((item) => item.source.ref)).toEqual(["S1", "S2", "S3"]);
     expect(result.sources[2].content).toContain("売上: 1,000 JPY");
+  });
+
+  it("ナビゲーションだけのHTMLを調査ソースとして採用しない", async () => {
+    await service.addThesisResearchSource({
+      userId: "user-a",
+      input: {
+        ticker: "7203",
+        market: "JP",
+        sourceType: "company_ir",
+        url: "https://example.com/navigation-only",
+        title: "決算説明資料",
+        publisher: "A社",
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+      new Response(
+        "<html><body><nav>会社情報 製品情報 IR情報 ニュース</nav></body></html>",
+        { headers: { "content-type": "text/html" } },
+      ),
+    ));
+
+    const result = await service.collectThesisResearchSources({
+      userId: "user-a",
+      ticker: "7203",
+      market: "JP",
+    });
+
+    expect(result.sources).toEqual([]);
+    expect(result.errors).toEqual(["決算説明資料: 本文を抽出できませんでした"]);
+  });
+
+  it("本文のないIRページから決算資料PDFを取得し、Markdown本文として採用する", async () => {
+    await service.addThesisResearchSource({
+      userId: "user-a",
+      input: {
+        ticker: "7203",
+        market: "JP",
+        sourceType: "company_ir",
+        url: "https://example.com/ir/earnings",
+        title: "2026年3月期 決算説明資料",
+        publisher: "A社",
+      },
+    });
+    mockPdfParse.mockResolvedValue({
+      text: "2026年3月期の売上高は前年同期比で増加し、半導体材料事業の受注が成長を支えました。",
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          '<html><body><nav>会社情報 IR情報</nav><a href="/ir/earnings-2026.pdf">決算説明資料</a></body></html>',
+          { headers: { "content-type": "text/html" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(Buffer.from("%PDF-1.7"), {
+          headers: { "content-type": "application/pdf" },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await service.collectThesisResearchSources({
+      userId: "user-a",
+      ticker: "7203",
+      market: "JP",
+    });
+
+    expect(result.errors).toEqual([]);
+    expect(result.sources).toHaveLength(1);
+    expect(result.sources[0].source.url).toBe(
+      "https://example.com/ir/earnings-2026.pdf",
+    );
+    expect(result.sources[0].content).toContain("## 1ページ");
+    expect(result.sources[0].content).toContain(
+      "半導体材料事業の受注が成長を支えました。",
+    );
+    expect(mockPdfParse).toHaveBeenCalledWith(expect.any(Buffer));
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "https://example.com/ir/earnings-2026.pdf",
+      expect.objectContaining({ redirect: "error" }),
+    );
   });
 
   it("取得に失敗した登録ソースを一般論に置き換えずエラーとして返す", async () => {

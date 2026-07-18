@@ -4,6 +4,7 @@ import { createHash } from "crypto";
 import { createDatabaseClient } from "@/lib/db/database-client";
 import { AppError } from "@/lib/errors/app-error";
 import { readLocalStorageFile } from "@/lib/storage/local-file-storage";
+import { extractPdfText } from "@/features/documents/services/pdf-text-extractor";
 
 export async function extractDocumentText(params: {
   userId: string;
@@ -118,9 +119,7 @@ async function extractTextByMimeType(params: {
   buffer: Buffer;
 }) {
   if (params.mimeType === "application/pdf") {
-    const { default: pdf } = await import("pdf-parse");
-    const result = await pdf(params.buffer);
-    return result.text as string;
+    return extractPdfText(params.buffer);
   }
 
   if (params.mimeType === "text/plain" || params.mimeType === "text/markdown") {
