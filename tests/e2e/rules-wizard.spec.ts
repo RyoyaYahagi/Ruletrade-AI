@@ -89,6 +89,14 @@ test("新規セッションを10問のルール質問で完了直前まで進め
       await expect(answerTextarea).toHaveValue(/主力事業の受注/);
       await expect(page.getByRole("heading", { name: "企業調査に基づく仮説" })).toBeVisible();
       await expect(page.getByRole("link", { name: "S1の出典へ移動" })).toBeVisible();
+      const researchToggle = page.getByTestId("thesis-research-toggle");
+      const researchPreview = page.getByText("読み取り専用プレビュー", { exact: true });
+      await expect(researchToggle).toBeVisible();
+      await expect(researchPreview).toBeVisible();
+      await researchToggle.click();
+      await expect(researchPreview).toBeHidden();
+      await researchToggle.click();
+      await expect(researchPreview).toBeVisible();
       await expect(page.locator("#thesis-source-S1")).toBeHidden();
       await page.getByRole("link", { name: "S1の出典へ移動" }).click();
       await expect(page.locator("#thesis-source-S1")).toBeVisible();
