@@ -16,6 +16,7 @@ export type AITaskType =
   | "eval_judge"
   | "news_classify"
   | "news_summarize"
+  | "experiment_note_draft"
   | "embedding";
 
 export type AIAgentName =

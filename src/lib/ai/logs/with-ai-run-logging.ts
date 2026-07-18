@@ -28,6 +28,7 @@ export async function withAiRunLogging<T>(params: {
       model: string;
       latencyMs: number;
       promptVersion?: string;
+      attemptCount?: number;
     };
     usage: {
       inputTokens?: number;
@@ -79,6 +80,7 @@ export async function withAiRunLogging<T>(params: {
       outputTokens: result.usage.outputTokens,
       estimatedCostUsd: estimatedCostUsd ?? undefined,
       latencyMs: result.meta.latencyMs,
+      attemptCount: result.meta.attemptCount,
       outputJson: result.data,
     });
 

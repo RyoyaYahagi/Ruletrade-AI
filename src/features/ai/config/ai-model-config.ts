@@ -276,6 +276,21 @@ export const DEFAULT_AI_MODEL_CONFIGS: Record<AITaskType, AIModelConfig> = {
     requireComplianceGate: true,
     enabled: true,
   },
+  experiment_note_draft: {
+    taskType: "experiment_note_draft",
+    agentName: "memory_agent",
+    provider: defaultProvider,
+    model: envModel("experiment_note_draft", "gpt-4.1-mini"),
+    temperature: 0.3,
+    maxOutputTokens: 2048,
+    costTier: "cheap",
+    timeoutMs: 30_000,
+    requireStructuredOutput: true,
+    requireSafetyCheck: true,
+    // Developer-only metadata is not displayed on an investor-facing surface.
+    requireComplianceGate: false,
+    enabled: true,
+  },
   embedding: {
     taskType: "embedding",
     agentName: "memory_agent",

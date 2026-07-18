@@ -345,6 +345,21 @@ export const DEFAULT_AI_MODEL_CONFIGS: AIModelConfig[] = [
     enabled: true,
   },
   {
+    taskType: "experiment_note_draft",
+    agentName: "memory_agent",
+    provider: defaultProvider,
+    model: envModel("experiment_note_draft", "gpt-4.1-mini"),
+    temperature: 0.3,
+    maxOutputTokens: 2048,
+    costTier: "cheap",
+    timeoutMs: 30_000,
+    requireStructuredOutput: true,
+    requireSafetyCheck: true,
+    // This is developer-only metadata, not investor-facing financial output.
+    requireComplianceGate: false,
+    enabled: true,
+  },
+  {
     taskType: "embedding",
     agentName: "memory_agent",
     provider: defaultProvider,

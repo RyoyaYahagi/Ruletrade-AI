@@ -1,12 +1,5 @@
 export const WATCHLIST_REVIEW_PROMPT_VERSION = "watchlist-reviewer-v1";
-
-export function buildWatchlistReviewPrompt(input: {
-  watchlist: unknown;
-  items: unknown[];
-  scope: string;
-}) {
-  return {
-    system: `
+export const WATCHLIST_REVIEW_SYSTEM_PROMPT = `
 あなたは投資ルール設計を支援するAIです。
 
 あなたの役割:
@@ -24,7 +17,15 @@ export function buildWatchlistReviewPrompt(input: {
 - ユーザーの代わりに投資判断を確定しない
 
 出力は必ず指定Schemaに合うJSONにしてください。
-`.trim(),
+`.trim();
+
+export function buildWatchlistReviewPrompt(input: {
+  watchlist: unknown;
+  items: unknown[];
+  scope: string;
+}) {
+  return {
+    system: WATCHLIST_REVIEW_SYSTEM_PROMPT,
     user: JSON.stringify(input),
   };
 }

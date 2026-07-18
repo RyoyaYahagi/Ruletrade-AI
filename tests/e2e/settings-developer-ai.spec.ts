@@ -81,4 +81,40 @@ test.describe("Developer AI Settings", () => {
       page.getByTestId("developer-ai-experiment-note").first(),
     ).toContainText("文脈長を短くする");
   });
+
+  test("generates a draft, records mood, and exports the experiment log", async ({
+    page,
+  }) => {
+    await page.goto("/settings/developer");
+    await page.getByTestId("developer-ai-provider").selectOption("mock");
+    await page.getByTestId("developer-ai-save").click();
+    await expect(page.getByTestId("developer-ai-message")).toContainText(
+      "AI設定を保存しました",
+    );
+
+    await page.getByTestId("developer-ai-draft-generate").click();
+    await expect(page.getByTestId("developer-ai-experiment-title")).not.toHaveValue("");
+    await page
+      .getByTestId("developer-ai-experiment-mood")
+      .getByRole("button", { name: /もやもや/ })
+      .click();
+    await page.getByTestId("developer-ai-experiment-mood-note").fill("失敗ケースの切り分けが必要");
+    await page.getByTestId("developer-ai-experiment-save").click();
+
+    await expect(
+      page.getByTestId("developer-ai-experiment-message"),
+    ).toContainText("試行ノートを保存しました");
+    await expect(
+      page
+        .getByTestId("developer-ai-experiment-note")
+        .filter({ hasText: "失敗ケースの切り分けが必要" })
+        .last(),
+    ).toContainText("もやもや");
+
+    const exportResponse = await page.request.get(
+      "/api/ai/developer-dashboard/export",
+    );
+    expect(exportResponse.status()).toBe(200);
+    expect(exportResponse.headers()["content-type"]).toContain("text/markdown");
+  });
 });

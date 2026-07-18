@@ -26,6 +26,7 @@ type GeminiGenerateContentResponse = {
     candidatesTokenCount?: number;
     totalTokenCount?: number;
   };
+  attemptCount?: number;
 };
 
 const GEMINI_MAX_ATTEMPTS = 3;
@@ -87,6 +88,7 @@ export class GeminiProvider implements AIProvider {
           promptVersion: params.promptVersion,
           fallbackUsed: false,
           latencyMs: Date.now() - startedAt,
+          attemptCount: response.attemptCount,
         },
       };
     } catch (error) {
@@ -116,6 +118,7 @@ export class GeminiProvider implements AIProvider {
           promptVersion: params.promptVersion,
           fallbackUsed: false,
           latencyMs: Date.now() - startedAt,
+          attemptCount: response.attemptCount,
         },
       };
     } catch (error) {
@@ -143,8 +146,10 @@ export class GeminiProvider implements AIProvider {
     const controller = new AbortController();
 
     let response: Response | undefined;
+    let attemptCount = 0;
 
     for (let attempt = 0; attempt < GEMINI_MAX_ATTEMPTS; attempt += 1) {
+      attemptCount = attempt + 1;
       response = await withTimeout(
         fetch(url, {
           method: "POST",
@@ -195,7 +200,10 @@ export class GeminiProvider implements AIProvider {
       );
     }
 
-    return (await response.json()) as GeminiGenerateContentResponse;
+    return {
+      ...(await response.json() as GeminiGenerateContentResponse),
+      attemptCount,
+    };
   }
 }
 

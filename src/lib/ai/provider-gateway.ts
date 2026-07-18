@@ -30,6 +30,7 @@ import {
   type HealthAiProvider,
 } from "@/lib/ai/provider-health";
 import { runSafetyCheck } from "@/lib/safety/safety-check-service";
+import { markAiRunLogOutcome } from "@/lib/ai/logs/mark-ai-run-log-outcome";
 
 export type TaskWeight = "light" | "standard" | "heavy";
 
@@ -107,6 +108,13 @@ export async function callAi<TOutput>(
 
   if (result.ok) {
     const safety = runSafetyCheck({ text: JSON.stringify(result.data) });
+    if (result.aiRunLogId && options.userId) {
+      await markAiRunLogOutcome({
+        aiRunLogId: result.aiRunLogId,
+        userId: options.userId,
+        safetyPassed: safety.passed,
+      });
+    }
     if (!safety.passed) {
       return {
         ok: false,
@@ -181,10 +189,17 @@ async function callAiWithLogging<TOutput>(
             agentName: resolvedConfig.agentName,
             costTier: resolvedConfig.costTier,
             fallbackUsed: false,
-            temperature: resolvedConfig.temperature,
-            maxOutputTokens: resolvedConfig.maxOutputTokens,
+            temperature,
+            maxOutputTokens,
+            effectiveTemperature: temperature,
+            effectiveMaxOutputTokens: maxOutputTokens,
           }
-        : undefined,
+        : {
+            temperature,
+            maxOutputTokens,
+            effectiveTemperature: temperature,
+            effectiveMaxOutputTokens: maxOutputTokens,
+          },
       run: async () => {
         const start = performance.now();
         const aiResult = await provider.generateObject({
@@ -206,6 +221,7 @@ async function callAiWithLogging<TOutput>(
             model: aiResult.meta.model || modelName,
             latencyMs,
             promptVersion: options.promptVersion,
+            attemptCount: aiResult.meta.attemptCount,
           },
           usage: {
             inputTokens: aiResult.usage.inputTokens,

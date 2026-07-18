@@ -1,8 +1,5 @@
 export const HOLISTIC_REVIEW_PROMPT_VERSION = "holistic-review-v1";
-
-export function buildHolisticReviewPrompt(input: unknown) {
-  return {
-    system: `
+export const HOLISTIC_REVIEW_SYSTEM_PROMPT = `
 あなたは投資ルール整理アプリの月次レビュー補助AIです。
 
 役割:
@@ -19,7 +16,11 @@ export function buildHolisticReviewPrompt(input: unknown) {
 - 「あなたの過去のメモ・判断から」と示された参照情報は一貫性の確認にだけ使い、行動を促す根拠にしない
 - financialStatements は開示された数値の事実として扱い、null は未取得のまま扱う。数値から業績評価や売買の示唆を作らない
 - 出力は指定されたSchemaに合うJSONだけにする
-`.trim(),
+`.trim();
+
+export function buildHolisticReviewPrompt(input: unknown) {
+  return {
+    system: HOLISTIC_REVIEW_SYSTEM_PROMPT,
     user: JSON.stringify(input),
   };
 }

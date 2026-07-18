@@ -27,7 +27,7 @@ export async function saveAiRunLog(input: SaveAiRunLogInput) {
         payloadLoggingEnabled && input.inputJson
           ? redactSensitiveData(input.inputJson)
           : null,
-      metadata: input.metadata ? redactSensitiveData(input.metadata) : {},
+      metadata: input.metadata ? redactAiRunMetadata(input.metadata) : {},
       started_at: new Date().toISOString(),
     })
     .select("id")
@@ -40,4 +40,21 @@ export async function saveAiRunLog(input: SaveAiRunLogInput) {
   return {
     aiRunLogId: data.id,
   };
+}
+
+function redactAiRunMetadata(metadata: Record<string, unknown>) {
+  const redacted = redactSensitiveData(metadata);
+  if (!redacted || typeof redacted !== "object" || Array.isArray(redacted)) {
+    return redacted;
+  }
+
+  const result = { ...(redacted as Record<string, unknown>) };
+  // These numeric limits describe the request shape; restoring them keeps developer diagnostics useful without allowing string secrets through.
+  for (const key of ["maxOutputTokens", "effectiveMaxOutputTokens"]) {
+    const value = metadata[key];
+    if (typeof value === "number" && Number.isFinite(value)) {
+      result[key] = value;
+    }
+  }
+  return result;
 }

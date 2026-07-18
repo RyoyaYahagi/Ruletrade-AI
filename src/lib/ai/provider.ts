@@ -23,6 +23,7 @@ export type AITaskType =
   | "portfolio_position_import"
   | "news_classify"
   | "news_summarize"
+  | "experiment_note_draft"
   | "embedding";
 
 export type AIAgentName =
@@ -79,6 +80,7 @@ export type AIProviderMeta = {
   costTier?: AIModelCostTier;
   temperature?: number;
   maxOutputTokens?: number;
+  attemptCount?: number;
   fallbackUsed: boolean;
   latencyMs: number;
 };

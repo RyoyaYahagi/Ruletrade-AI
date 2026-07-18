@@ -7,6 +7,14 @@ export const AiExperimentStatusSchema = z.enum([
   "archived",
 ]);
 
+export const AiExperimentMoodSchema = z.enum([
+  "excited",
+  "satisfied",
+  "neutral",
+  "frustrated",
+  "stuck",
+]);
+
 export const CreateAiExperimentSchema = z.object({
   title: z.string().trim().min(1).max(160),
   hypothesis: z.string().trim().min(1).max(4000),
@@ -15,6 +23,8 @@ export const CreateAiExperimentSchema = z.object({
   blockedOn: z.string().trim().max(4000).default(""),
   nextStep: z.string().trim().max(4000).default(""),
   status: AiExperimentStatusSchema.default("in_progress"),
+  mood: AiExperimentMoodSchema.default("neutral"),
+  moodNote: z.string().trim().max(500).default(""),
   promptVersion: z.string().trim().max(128).default(""),
   provider: z.string().trim().max(64).default(""),
   model: z.string().trim().max(128).default(""),

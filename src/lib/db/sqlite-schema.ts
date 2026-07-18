@@ -406,6 +406,8 @@ const schemaStatements = [
     provider text,
     model text,
     tags_json text not null default '[]',
+    mood text not null default 'neutral',
+    mood_note text not null default '',
     created_at text not null default (datetime('now')),
     updated_at text not null default (datetime('now'))
   )`,

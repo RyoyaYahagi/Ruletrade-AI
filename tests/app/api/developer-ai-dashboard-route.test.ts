@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppError } from "@/lib/errors/app-error";
 
@@ -25,6 +25,8 @@ vi.mock("@/lib/errors/to-error-response", () => ({
 import { GET, POST } from "@/app/api/ai/developer-dashboard/route";
 
 describe("/api/ai/developer-dashboard", () => {
+  beforeEach(() => vi.clearAllMocks());
+
   it("does not access the dashboard for an unauthenticated user", async () => {
     const error = new AppError("UNAUTHORIZED", "ログインが必要です。", 401);
     const response = new Response(JSON.stringify({ ok: false }), {
@@ -75,6 +77,34 @@ describe("/api/ai/developer-dashboard", () => {
         status: "in_progress",
         tags: [],
       }),
+    );
+  });
+
+  it("rejects an invalid mood before writing a note", async () => {
+    const invalidResponse = new Response(JSON.stringify({ ok: false }), {
+      status: 400,
+    });
+    mocks.requireUser.mockResolvedValue({ id: "user-a" });
+    mocks.toErrorResponse.mockReturnValue(invalidResponse);
+
+    const result = await POST(
+      new Request("http://localhost/api/ai/developer-dashboard", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          title: "Mood validation",
+          hypothesis: "h",
+          changeSummary: "c",
+          mood: "unknown",
+        }),
+      }),
+    );
+
+    expect(result).toBe(invalidResponse);
+    expect(mocks.createAiExperimentNote).not.toHaveBeenCalled();
+    expect(mocks.toErrorResponse).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 400 }),
+      expect.objectContaining({ method: "POST" }),
     );
   });
 });

@@ -19,6 +19,7 @@ export async function updateAiRunLog(input: UpdateAiRunLogInput) {
       output_tokens: input.outputTokens ?? null,
       estimated_cost_usd: input.estimatedCostUsd ?? null,
       latency_ms: input.latencyMs ?? null,
+      attempt_count: input.attemptCount ?? null,
       output_json: payloadLoggingEnabled && input.outputJson
         ? redactSensitiveData(input.outputJson)
         : null,

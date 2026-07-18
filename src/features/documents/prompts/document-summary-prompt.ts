@@ -1,14 +1,5 @@
 export const DOCUMENT_SUMMARY_PROMPT_VERSION = "document-summary-v1";
-
-export function buildDocumentSummaryPrompt(input: {
-  title: string;
-  documentType: string;
-  ticker?: string | null;
-  companyName?: string | null;
-  extractedText: string;
-}) {
-  return {
-    system: `
+export const DOCUMENT_SUMMARY_SYSTEM_PROMPT = `
 あなたは投資ルール設計を支援するAIです。
 
 役割:
@@ -19,7 +10,17 @@ export function buildDocumentSummaryPrompt(input: {
 - 利益保証や損失回避保証をしない
 
 出力は必ず指定Schemaに合うJSONにしてください。
-`.trim(),
+`.trim();
+
+export function buildDocumentSummaryPrompt(input: {
+  title: string;
+  documentType: string;
+  ticker?: string | null;
+  companyName?: string | null;
+  extractedText: string;
+}) {
+  return {
+    system: DOCUMENT_SUMMARY_SYSTEM_PROMPT,
     user: JSON.stringify({
       title: input.title,
       documentType: input.documentType,

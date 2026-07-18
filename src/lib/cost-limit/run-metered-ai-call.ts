@@ -9,6 +9,7 @@ import { checkAiCostLimit } from "@/lib/cost-limit/check-ai-cost-limit";
 import { incrementAiCostUsage } from "@/lib/cost-limit/increment-ai-cost-usage";
 
 export type MeteredFeature =
+  // Developer dashboard drafts are intentionally manual, low-frequency metadata work and remain behind the developer gate; they do not consume the end-user feature budget.
   | "rule_review"
   | "watchlist_review"
   | "thesis_draft"

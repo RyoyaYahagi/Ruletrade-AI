@@ -42,6 +42,7 @@ export class MockProvider implements AIProvider {
         promptVersion: params.promptVersion,
         fallbackUsed: false,
         latencyMs: Date.now() - startedAt,
+        attemptCount: 1,
       },
     };
   }
@@ -60,12 +61,24 @@ export class MockProvider implements AIProvider {
         promptVersion: params.promptVersion,
         fallbackUsed: false,
         latencyMs: Date.now() - startedAt,
+        attemptCount: 1,
       },
     };
   }
 }
 
 function getMockObject(taskType: string, schemaName: string): unknown {
+  if (schemaName === "ExperimentNoteDraft" || taskType === "experiment_note_draft") {
+    return {
+      title: "LLM試行を記録する",
+      hypothesis: "直近の試行データを構造化すると、工夫と詰まりを確認しやすくなる。",
+      changeSummary: "直近の実行メトリクスと失敗ログを材料に下書きを作成した。",
+      result: "自動下書きを生成した。内容を確認して保存する。",
+      nextStep: "実験ノートの下書きを確認し、必要な事実を補足する。",
+      tags: ["observability", "experiment"],
+      promptVersion: "",
+    };
+  }
   if (schemaName === "NewsClassification") {
     return {
       relevance: "affects_thesis",

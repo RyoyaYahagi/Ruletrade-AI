@@ -117,7 +117,84 @@ describe("AI observability service", () => {
     });
   });
 
-  it("does not expose an AI output before the Safety Check passes", async () => {
+  it("keeps all-time totals separate from the recent display window", async () => {
+    const { service, db } = await loadService();
+    const now = Date.now();
+    await db.from("ai_run_logs").insert(
+      Array.from({ length: 120 }, (_, index) => ({
+        user_id: "user-a",
+        task_type: "rule_review",
+        provider: "mock",
+        model: "mock-model",
+        prompt_version: index < 60 ? "rule-reviewer-v1" : "thesis-draft-v2",
+        status: index < 90 ? "succeeded" : "failed",
+        latency_ms: 100 + index,
+        estimated_cost_usd: 0.001,
+        started_at: new Date(now - index * 60 * 60 * 1000).toISOString(),
+      })),
+    );
+    await db.from("ai_run_logs").insert({
+      user_id: "user-b",
+      task_type: "rule_review",
+      prompt_version: "rule-reviewer-v1",
+      status: "succeeded",
+      started_at: new Date(now).toISOString(),
+    });
+
+    const dashboard = await service.getAiDeveloperDashboard("user-a");
+    expect(dashboard.summary.totals.runCount).toBe(120);
+    expect(dashboard.summary.recent.runCount).toBe(100);
+    expect(dashboard.promptVersionStats).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ promptVersion: "rule-reviewer-v1", runCount: 60 }),
+        expect.objectContaining({ promptVersion: "thesis-draft-v2", runCount: 60 }),
+      ]),
+    );
+    expect(dashboard.dailySeries.length).toBeGreaterThan(0);
+  });
+
+  it("round-trips mood fields and defaults legacy values", async () => {
+    const { service, db } = await loadService();
+    await service.createAiExperimentNote("user-a", {
+      title: "Mood test",
+      hypothesis: "記録すると振り返りやすい",
+      changeSummary: "感情フィールドを追加",
+      result: "保存できた",
+      blockedOn: "",
+      nextStep: "続ける",
+      status: "validated",
+      mood: "frustrated",
+      moodNote: "評価ケース不足で詰まった",
+      promptVersion: "rule-reviewer-v1",
+      provider: "mock",
+      model: "mock-model",
+      tags: [],
+    });
+    await db.from("ai_experiment_notes").insert({
+      user_id: "user-a",
+      title: "Legacy mood",
+      hypothesis: "legacy",
+      change_summary: "legacy",
+      mood: "old-value",
+    });
+
+    const dashboard = await service.getAiDeveloperDashboard("user-a");
+    expect(dashboard.experiments).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          mood: "frustrated",
+          moodNote: "評価ケース不足で詰まった",
+        }),
+        expect.objectContaining({
+          title: "Legacy mood",
+          mood: "neutral",
+          moodNote: "",
+        }),
+      ]),
+    );
+  });
+
+  it("exposes a redacted output for developer diagnosis when payload logging is enabled", async () => {
     const { service, db } = await loadService();
 
     await db.from("privacy_settings").insert({
@@ -142,8 +219,95 @@ describe("AI observability service", () => {
       inputPreview: expect.stringContaining(
         "visible for the opted-in developer",
       ),
-      outputPreview: null,
+      outputPreview: expect.stringContaining("must stay hidden"),
     });
+  });
+
+  it("aggregates shared evals and user-scoped trace outcomes", async () => {
+    const { service, db } = await loadService();
+    await db.from("eval_runs").insert({
+      id: "eval-a",
+      run_name: "rule review smoke",
+      task_type: "rule_review",
+      provider: "mock",
+      model: "mock-model",
+      prompt_version: "rule-reviewer-v1",
+      status: "completed",
+      f1: 0.8,
+      safety_pass_rate: 1,
+      schema_valid_rate: 0.9,
+      passed_cases: 8,
+      total_cases: 10,
+      completed_at: "2026-07-18T04:00:00.000Z",
+    });
+    await db.from("rule_ai_trace_records").insert([
+      {
+        id: "trace-a-cache",
+        user_id: "user-a",
+        session_id: "session-a",
+        status: "cache_hit",
+        trace_type: "rule_review",
+        answer_context_hash: "hash-cache",
+        input_hash: "input-cache",
+        output_hash: "output-cache",
+        compliance_passed: true,
+        redaction_version: "v1",
+        expires_at: "2026-08-18T04:00:00.000Z",
+        created_at: "2026-07-18T04:00:00.000Z",
+      },
+      {
+        id: "trace-a-blocked",
+        user_id: "user-a",
+        session_id: "session-a",
+        status: "blocked",
+        trace_type: "rule_review",
+        answer_context_hash: "hash-blocked",
+        input_hash: "input-blocked",
+        output_hash: "output-blocked",
+        compliance_passed: false,
+        redaction_version: "v1",
+        expires_at: "2026-08-18T05:00:00.000Z",
+        question_key: "risk",
+        prompt_version: "rule-reviewer-v1",
+        created_at: "2026-07-18T05:00:00.000Z",
+      },
+      {
+        id: "trace-b-blocked",
+        user_id: "user-b",
+        session_id: "session-b",
+        status: "blocked",
+        trace_type: "rule_review",
+        answer_context_hash: "hash-b",
+        input_hash: "input-b",
+        output_hash: "output-b",
+        compliance_passed: false,
+        redaction_version: "v1",
+        expires_at: "2026-08-18T06:00:00.000Z",
+        created_at: "2026-07-18T06:00:00.000Z",
+      },
+    ]);
+
+    const dashboard = await service.getAiDeveloperDashboard("user-a");
+
+    expect(dashboard.evalRuns).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "eval-a",
+          promptVersion: "rule-reviewer-v1",
+          f1: 0.8,
+        }),
+      ]),
+    );
+    expect(dashboard.traceStats).toEqual({
+      cacheHitCount: 1,
+      cacheHitRate: 50,
+      blockedCount: 1,
+      compliancePassRate: 50,
+      totalCount: 2,
+    });
+    expect(dashboard.blockedTraces).toEqual([
+      expect.objectContaining({ id: "trace-a-blocked" }),
+    ]);
   });
 
   async function loadService() {

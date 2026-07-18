@@ -1,12 +1,5 @@
 export const PORTFOLIO_REVIEW_PROMPT_VERSION = "portfolio-reviewer-v1";
-
-export function buildPortfolioReviewPrompt(input: {
-  portfolio: unknown;
-  positions: unknown[];
-  summary: unknown;
-}) {
-  return {
-    system: `
+export const PORTFOLIO_REVIEW_SYSTEM_PROMPT = `
 あなたは投資ルール設計を支援するAIです。
 
 あなたの役割:
@@ -25,7 +18,15 @@ export function buildPortfolioReviewPrompt(input: {
 - ユーザーの代わりに投資判断を確定しない
 
 出力は必ず指定Schemaに合うJSONにしてください。
-`.trim(),
+`.trim();
+
+export function buildPortfolioReviewPrompt(input: {
+  portfolio: unknown;
+  positions: unknown[];
+  summary: unknown;
+}) {
+  return {
+    system: PORTFOLIO_REVIEW_SYSTEM_PROMPT,
     user: JSON.stringify(input),
   };
 }

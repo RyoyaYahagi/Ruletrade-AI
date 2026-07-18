@@ -21,6 +21,7 @@ import {
 } from "@/features/rules/services/thesis-research-run-service";
 import { runSafetyCheck } from "@/lib/safety/safety-check-service";
 import { runComplianceGate } from "@/features/legal/services/compliance-gate-service";
+import { markAiRunLogOutcome } from "@/lib/ai/logs/mark-ai-run-log-outcome";
 import {
   FALLBACK_BREAKER_CANDIDATES,
 } from "@/features/rules/constants/question-catalog";
@@ -293,6 +294,13 @@ export async function generateThesisDraft(params: {
     reviewType: "thesis_draft",
     text: `${verifiedDraft.thesis}\n${JSON.stringify(verifiedDraft.breakers)}`,
   });
+  if (result.aiRunLogId) {
+    await markAiRunLogOutcome({
+      aiRunLogId: result.aiRunLogId,
+      userId: params.userId,
+      compliancePassed: compliance.passed,
+    });
+  }
   if (!compliance.passed) {
     throw new AppError(
       "SAFETY_FAILED",

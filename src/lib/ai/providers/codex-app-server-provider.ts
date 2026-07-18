@@ -617,6 +617,7 @@ export class CodexAppServerProvider implements AIProvider {
           promptVersion: params.promptVersion,
           fallbackUsed: false,
           latencyMs: Date.now() - startedAt,
+          attemptCount: 1,
         },
       };
     } catch (error) {
@@ -656,6 +657,7 @@ export class CodexAppServerProvider implements AIProvider {
           promptVersion: params.promptVersion,
           fallbackUsed: false,
           latencyMs: Date.now() - startedAt,
+          attemptCount: 1,
         },
       };
     } catch (error) {

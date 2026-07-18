@@ -3,8 +3,13 @@ import { z } from "zod";
 import { callAi } from "@/lib/ai/provider-gateway";
 import { getAiDeveloperSettings } from "@/features/ai/services/ai-developer-settings-service";
 
+const markAiRunLogOutcome = vi.hoisted(() => vi.fn());
+
 vi.mock("@/features/ai/services/ai-developer-settings-service", () => ({
   getAiDeveloperSettings: vi.fn(),
+}));
+vi.mock("@/lib/ai/logs/mark-ai-run-log-outcome", () => ({
+  markAiRunLogOutcome,
 }));
 
 const mockFetch = vi.fn();
@@ -17,6 +22,7 @@ describe("provider-gateway", () => {
     vi.stubEnv("AI_TIMEOUT_MS", "30000");
     mockFetch.mockReset();
     vi.mocked(getAiDeveloperSettings).mockReset();
+    markAiRunLogOutcome.mockReset();
   });
 
   afterEach(() => {
@@ -180,6 +186,85 @@ describe("provider-gateway", () => {
       expect(String(mockFetch.mock.calls[0]?.[0])).toContain(
         "/models/configured-gemini-model:generateContent",
       );
+    });
+
+    it("安全チェック通過をユーザー所有のrunへ書き戻す", async () => {
+      mockFetch.mockResolvedValueOnce(createMockResponse({ answer: "clean" }));
+
+      const result = await callAi({
+        provider: "gemini",
+        model: "test-model",
+        weight: "light",
+        prompt: "test prompt",
+        outputSchema,
+        userId: "user-123",
+      });
+
+      expect(result.ok).toBe(true);
+      expect(markAiRunLogOutcome).toHaveBeenCalledWith(
+        expect.objectContaining({
+          aiRunLogId: expect.any(String),
+          userId: "user-123",
+          safetyPassed: true,
+        }),
+      );
+    });
+
+    it("安全チェック不合格をブロックし、falseを書き戻す", async () => {
+      mockFetch.mockResolvedValueOnce(
+        createMockResponse({ answer: "買うべき" }),
+      );
+
+      const result = await callAi({
+        provider: "gemini",
+        model: "test-model",
+        weight: "light",
+        prompt: "test prompt",
+        outputSchema,
+        userId: "user-123",
+      });
+
+      expect(result.ok).toBe(false);
+      expect(markAiRunLogOutcome).toHaveBeenCalledWith(
+        expect.objectContaining({
+          aiRunLogId: expect.any(String),
+          userId: "user-123",
+          safetyPassed: false,
+        }),
+      );
+    });
+
+    it("実効パラメータとattempt数をログへ保存する", async () => {
+      mockFetch.mockResolvedValueOnce(createMockResponse({ answer: "clean" }));
+
+      const result = await callAi({
+        provider: "gemini",
+        model: "test-model",
+        weight: "light",
+        temperature: 0.77,
+        maxTokens: 123,
+        prompt: "test prompt",
+        outputSchema,
+        userId: "effective-params-user",
+      });
+
+      expect(result.ok).toBe(true);
+      const { createSqliteClient } = await import("@/lib/db/sqlite-client");
+      const { data } = await createSqliteClient()
+        .from("ai_run_logs")
+        .select("metadata, attempt_count")
+        .eq("user_id", "effective-params-user")
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .single();
+      const metadata = JSON.parse(String(data?.metadata ?? "{}")) as Record<string, unknown>;
+      expect(metadata).toMatchObject({
+        temperature: 0.77,
+        maxOutputTokens: 123,
+        effectiveTemperature: 0.77,
+        effectiveMaxOutputTokens: 123,
+      });
+      expect(Number(data?.attempt_count)).toBe(1);
     });
   });
 });

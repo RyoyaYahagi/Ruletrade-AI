@@ -44,6 +44,7 @@ export type UpdateAiRunLogInput = {
   outputTokens?: number;
   estimatedCostUsd?: number;
   latencyMs?: number;
+  attemptCount?: number;
   outputJson?: unknown;
   errorCode?: string;
   errorMessage?: string;
