@@ -52,7 +52,7 @@ export function ThesisDraftResearchPanel({
   onSourceAdded: () => void;
 }) {
   const [showSourceForm, setShowSourceForm] = useState(false);
-  const [researchOpen, setResearchOpen] = useState(true);
+  const [researchOpen, setResearchOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [pendingSourceRef, setPendingSourceRef] = useState<string | null>(null);
 
