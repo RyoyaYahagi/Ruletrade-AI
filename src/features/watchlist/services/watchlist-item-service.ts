@@ -3,6 +3,7 @@ import "server-only";
 import { createDatabaseClient } from "@/lib/db/database-client";
 import { AppError } from "@/lib/errors/app-error";
 import { getOrCreateMainWatchlist } from "@/features/watchlist/services/watchlist-service";
+import { resolveCompanyProfile } from "@/features/companies/services/company-profile-service";
 
 export async function listWatchlistItems(params: { userId: string }) {
   const db = await createDatabaseClient();
@@ -52,6 +53,14 @@ export async function createWatchlistItem(params: {
   const { watchlist } = await getOrCreateMainWatchlist({
     userId: params.userId,
   });
+  const resolvedProfile = params.companyName?.trim()
+    ? null
+    : await resolveCompanyProfile({
+        ticker: params.ticker,
+        market: params.market,
+      });
+  const companyName =
+    params.companyName?.trim() || resolvedProfile?.name || null;
 
   const { data, error } = await db
     .from("watchlist_items")
@@ -59,7 +68,7 @@ export async function createWatchlistItem(params: {
       user_id: params.userId,
       watchlist_id: watchlist.id,
       ticker: params.ticker,
-      company_name: params.companyName ?? null,
+      company_name: companyName,
       market: params.market ?? null,
       currency: params.currency,
       status: params.status ?? "watching",

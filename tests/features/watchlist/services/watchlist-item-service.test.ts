@@ -11,8 +11,12 @@ import { AppError } from "@/lib/errors/app-error";
 vi.mock("@/lib/db/database-client", () => ({
   createDatabaseClient: vi.fn(),
 }));
+vi.mock("@/features/companies/services/company-profile-service", () => ({
+  resolveCompanyProfile: vi.fn(),
+}));
 
 import { createDatabaseClient } from "@/lib/db/database-client";
+import { resolveCompanyProfile } from "@/features/companies/services/company-profile-service";
 
 // ── Shared terminal mocks ──
 const mockSingle = vi.fn();
@@ -73,6 +77,7 @@ const mockFrom = vi.fn((table: string) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(resolveCompanyProfile).mockResolvedValue(null);
   vi.mocked(createDatabaseClient).mockResolvedValue({
     from: mockFrom,
   } as unknown);
@@ -137,6 +142,35 @@ describe("listWatchlistItems", () => {
 });
 
 describe("createWatchlistItem", () => {
+  it("企業名解決に失敗してもnullのまま登録を継続する", async () => {
+    mockMaybeSingle.mockResolvedValue({
+      data: {
+        id: "watchlist-1",
+        user_id: "user-1",
+        name: "Main Watchlist",
+        base_currency: "JPY",
+      },
+      error: null,
+    });
+    mockSingle.mockResolvedValue({
+      data: { id: "item-new", company_name: null },
+      error: null,
+    });
+
+    const result = await createWatchlistItem({
+      userId: "user-1",
+      ticker: "7203",
+      market: "JP",
+      currency: "JPY",
+    });
+
+    expect(result.item.company_name).toBeNull();
+    expect(resolveCompanyProfile).toHaveBeenCalledWith({
+      ticker: "7203",
+      market: "JP",
+    });
+  });
+
   it("creates a watchlist item successfully", async () => {
     const mockWatchlist = {
       id: "watchlist-1",

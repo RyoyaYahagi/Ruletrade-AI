@@ -7,6 +7,7 @@ import type { RuleSessionSummary } from "@/features/rules/model";
 import { TradeRuleSchema } from "@/schemas/rules/trade-rule-schema";
 import { createInitialQuestions } from "@/features/rules/services/rule-question-service";
 import { trackRuleFunnelEvent } from "@/features/rules/services/rule-analytics-service";
+import { resolveCompanyProfile } from "@/features/companies/services/company-profile-service";
 
 export async function createRuleSession(params: {
   userId: string;
@@ -17,12 +18,20 @@ export async function createRuleSession(params: {
   templateKey?: string;
 }) {
   const db = await createDatabaseClient();
+  const resolvedProfile = params.companyName?.trim()
+    ? null
+    : await resolveCompanyProfile({
+        ticker: params.ticker,
+        market: params.market,
+      });
+  const companyName =
+    params.companyName?.trim() || resolvedProfile?.name || null;
   const { data, error } = await db
     .from("rule_design_sessions")
     .insert({
       user_id: params.userId,
       ticker: params.ticker,
-      company_name: params.companyName ?? null,
+      company_name: companyName,
       market: params.market ?? null,
       currency: params.currency ?? "JPY",
       template_key: params.templateKey ?? null,
@@ -323,14 +332,15 @@ export async function getRuleSessionDetail(params: {
         .eq("review_id", latestReview.id)
         .eq("user_id", params.userId)
     : { data: [] };
-  const { data: latestFinancialStatement, error: financialStatementError } = await db
-    .from("financial_statements")
-    .select("*")
-    .eq("ticker", session.ticker)
-    .eq("market", session.market ?? "JP")
-    .order("fiscal_period", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const { data: latestFinancialStatement, error: financialStatementError } =
+    await db
+      .from("financial_statements")
+      .select("*")
+      .eq("ticker", session.ticker)
+      .eq("market", session.market ?? "JP")
+      .order("fiscal_period", { ascending: false })
+      .limit(1)
+      .maybeSingle();
   if (financialStatementError) {
     throw new AppError(
       "DATABASE_ERROR",
@@ -463,11 +473,11 @@ function hasTableColumn(
   table: string,
   column: string,
 ) {
-  return (sqlite
-    .prepare(`pragma table_info("${table}")`)
-    .all() as Array<{ name: string }>).some(
-    (candidate) => candidate.name === column,
-  );
+  return (
+    sqlite.prepare(`pragma table_info("${table}")`).all() as Array<{
+      name: string;
+    }>
+  ).some((candidate) => candidate.name === column);
 }
 
 function clearPortfolioPositionRuleSession(

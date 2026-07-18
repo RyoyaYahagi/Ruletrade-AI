@@ -19,7 +19,8 @@ describe("generateThesisDraft", () => {
     vi.resetModules();
     vi.doMock("@/lib/ai/provider-gateway", () => ({ callAi: vi.fn() }));
     const databaseModule = await import("@/lib/db/database-client");
-    const serviceModule = await import("@/features/rules/services/thesis-draft-service");
+    const serviceModule =
+      await import("@/features/rules/services/thesis-draft-service");
     const aiModule = await import("@/lib/ai/provider-gateway");
     db = await databaseModule.createDatabaseClient();
     generateThesisDraft = serviceModule.generateThesisDraft;
@@ -97,7 +98,9 @@ describe("generateThesisDraft", () => {
       ok: true,
       data: {
         thesis: "私は事業の成長を観測する。",
-        thesisSegments: [{ text: "私は事業の成長を観測する。", sourceRefs: ["S1"] }],
+        thesisSegments: [
+          { text: "私は事業の成長を観測する。", sourceRefs: ["S1"] },
+        ],
         evidence: [
           {
             sourceRef: "S1",
@@ -110,10 +113,26 @@ describe("generateThesisDraft", () => {
         nearTermFactors: ["決算発表"],
         invalidationConditions: ["受注が減少する"],
         breakers: [
-          { description: "業績が悪化する", newsKeywords: ["減収"], sourceRefs: ["S1"] },
-          { description: "競争力が低下する", newsKeywords: ["競争"], sourceRefs: ["S1"] },
-          { description: "統治上の問題が確認される", newsKeywords: ["不祥事"], sourceRefs: ["S1"] },
-          { description: "保有理由を説明できなくなる", newsKeywords: ["仮説"], sourceRefs: ["S1"] },
+          {
+            description: "業績が悪化する",
+            newsKeywords: ["減収"],
+            sourceRefs: ["S1"],
+          },
+          {
+            description: "競争力が低下する",
+            newsKeywords: ["競争"],
+            sourceRefs: ["S1"],
+          },
+          {
+            description: "統治上の問題が確認される",
+            newsKeywords: ["不祥事"],
+            sourceRefs: ["S1"],
+          },
+          {
+            description: "保有理由を説明できなくなる",
+            newsKeywords: ["仮説"],
+            sourceRefs: ["S1"],
+          },
         ],
       },
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
@@ -142,7 +161,10 @@ describe("generateThesisDraft", () => {
       { label: "業績が悪化する", value: "業績が悪化する" },
       { label: "競争力が低下する", value: "競争力が低下する" },
       { label: "統治上の問題が確認される", value: "統治上の問題が確認される" },
-      { label: "保有理由を説明できなくなる", value: "保有理由を説明できなくなる" },
+      {
+        label: "保有理由を説明できなくなる",
+        value: "保有理由を説明できなくなる",
+      },
     ]);
   });
 
@@ -154,12 +176,10 @@ describe("generateThesisDraft", () => {
   });
 
   it("uses a valid 24-hour cache without calling RAG or the AI again", async () => {
-    const runService = await import(
-      "@/features/rules/services/thesis-research-run-service"
-    );
-    const sourceService = await import(
-      "@/features/rules/services/thesis-research-source-service"
-    );
+    const runService =
+      await import("@/features/rules/services/thesis-research-run-service");
+    const sourceService =
+      await import("@/features/rules/services/thesis-research-source-service");
     const sourceVersion = await sourceService.getThesisResearchSourceVersion({
       userId: "user-a",
       ticker: "7203",
@@ -234,12 +254,10 @@ describe("generateThesisDraft", () => {
   });
 
   it("uses cached research text when the previous AI attempt has no draft", async () => {
-    const runService = await import(
-      "@/features/rules/services/thesis-research-run-service"
-    );
-    const sourceService = await import(
-      "@/features/rules/services/thesis-research-source-service"
-    );
+    const runService =
+      await import("@/features/rules/services/thesis-research-run-service");
+    const sourceService =
+      await import("@/features/rules/services/thesis-research-source-service");
     const sourceVersion = await sourceService.getThesisResearchSourceVersion({
       userId: "user-a",
       ticker: "7203",
@@ -328,7 +346,9 @@ describe("generateThesisDraft", () => {
       data: {
         thesis: "根拠のない仮説",
         thesisSegments: [{ text: "根拠のない仮説", sourceRefs: ["S99"] }],
-        evidence: [{ sourceRef: "S99", quote: "存在しない引用", reason: "確認" }],
+        evidence: [
+          { sourceRef: "S99", quote: "存在しない引用", reason: "確認" },
+        ],
         growthDefinition: "事業の成長",
         growthIndicators: ["受注"],
         nearTermFactors: ["決算"],
@@ -426,16 +446,16 @@ describe("generateThesisDraft", () => {
 
     const baseDraft = {
       thesis: "資料から作成した仮説",
-      thesisSegments: [{ text: "資料から作成した仮説", sourceRefs: ["S2"] }],
+      thesisSegments: [{ text: "資料から作成した仮説", sourceRefs: ["S1"] }],
       growthDefinition: "受注残が増加すること。",
       growthIndicators: ["受注残"],
       nearTermFactors: ["決算"],
       invalidationConditions: ["受注残が減少する"],
       breakers: [
-        { description: "1", newsKeywords: [], sourceRefs: ["S2"] },
-        { description: "2", newsKeywords: [], sourceRefs: ["S2"] },
-        { description: "3", newsKeywords: [], sourceRefs: ["S2"] },
-        { description: "4", newsKeywords: [], sourceRefs: ["S2"] },
+        { description: "1", newsKeywords: [], sourceRefs: ["S1"] },
+        { description: "2", newsKeywords: [], sourceRefs: ["S1"] },
+        { description: "3", newsKeywords: [], sourceRefs: ["S1"] },
+        { description: "4", newsKeywords: [], sourceRefs: ["S1"] },
       ],
     };
 
@@ -443,7 +463,7 @@ describe("generateThesisDraft", () => {
       ok: true,
       data: {
         ...baseDraft,
-        evidence: [{ sourceRef: "S2", quote: "成長方針", reason: "見出し" }],
+        evidence: [{ sourceRef: "S1", quote: "成長方針", reason: "見出し" }],
       },
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
       model: "mock",
@@ -459,7 +479,7 @@ describe("generateThesisDraft", () => {
         ...baseDraft,
         evidence: [
           {
-            sourceRef: "S2",
+            sourceRef: "S1",
             quote: "本文の説明として受注残が増加しています。",
             reason: "本文",
           },
@@ -476,7 +496,7 @@ describe("generateThesisDraft", () => {
     });
     expect(result.evidence).toEqual([
       {
-        sourceRef: "S2",
+        sourceRef: "S1",
         quote: "本文の説明として受注残が増加しています。",
         reason: "本文",
       },
@@ -491,7 +511,8 @@ describe("generateThesisDraft", () => {
       document_type: "note",
       document_kind: "note",
       ticker: "7203",
-      extracted_text: "# 成長方針\n**本文の説明として**[受注残](https://example.com/orders)が増加しています。",
+      extracted_text:
+        "# 成長方針\n**本文の説明として**[受注残](https://example.com/orders)が増加しています。",
       source_url: "https://example.com/markdown-note",
     });
 
@@ -499,10 +520,12 @@ describe("generateThesisDraft", () => {
       ok: true,
       data: {
         thesis: "装飾付き資料から作成した仮説",
-        thesisSegments: [{ text: "装飾付き資料から作成した仮説", sourceRefs: ["S2"] }],
+        thesisSegments: [
+          { text: "装飾付き資料から作成した仮説", sourceRefs: ["S1"] },
+        ],
         evidence: [
           {
-            sourceRef: "S2",
+            sourceRef: "S1",
             quote: "本文の説明として受注残が増加しています。",
             reason: "本文",
           },
@@ -512,10 +535,10 @@ describe("generateThesisDraft", () => {
         nearTermFactors: ["決算"],
         invalidationConditions: ["受注残が減少する"],
         breakers: [
-          { description: "1", newsKeywords: [], sourceRefs: ["S2"] },
-          { description: "2", newsKeywords: [], sourceRefs: ["S2"] },
-          { description: "3", newsKeywords: [], sourceRefs: ["S2"] },
-          { description: "4", newsKeywords: [], sourceRefs: ["S2"] },
+          { description: "1", newsKeywords: [], sourceRefs: ["S1"] },
+          { description: "2", newsKeywords: [], sourceRefs: ["S1"] },
+          { description: "3", newsKeywords: [], sourceRefs: ["S1"] },
+          { description: "4", newsKeywords: [], sourceRefs: ["S1"] },
         ],
       },
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
@@ -534,9 +557,8 @@ describe("generateThesisDraft", () => {
   });
 
   it("stops before the AI call when the monthly cost limit is exceeded", async () => {
-    const { getMonthlyCostPeriod } = await import(
-      "@/lib/cost-limit/cost-limit-period"
-    );
+    const { getMonthlyCostPeriod } =
+      await import("@/lib/cost-limit/cost-limit-period");
     const { periodStart, periodEnd } = getMonthlyCostPeriod();
     await db.from("cost_limit_counters").insert({
       user_id: "user-a",

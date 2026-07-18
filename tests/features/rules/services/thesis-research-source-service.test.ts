@@ -16,11 +16,14 @@ describe("thesis research source service", () => {
   let db: import("@/lib/db/sqlite-client").SqliteDatabaseClient;
 
   beforeEach(async () => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "ruletrade-thesis-source-"));
+    tempDir = fs.mkdtempSync(
+      path.join(os.tmpdir(), "ruletrade-thesis-source-"),
+    );
     process.env.SQLITE_DATABASE_PATH = path.join(tempDir, "test.sqlite");
     mockPdfParse.mockReset();
     vi.resetModules();
-    service = await import("@/features/rules/services/thesis-research-source-service");
+    service =
+      await import("@/features/rules/services/thesis-research-source-service");
     const databaseModule = await import("@/lib/db/sqlite-client");
     db = databaseModule.createSqliteClient();
   });
@@ -35,11 +38,21 @@ describe("thesis research source service", () => {
   });
 
   it("公開HTTPS以外のソースURLを拒否する", () => {
-    expect(() => service.assertPublicHttpsUrl("http://example.com/ir")).toThrow();
-    expect(() => service.assertPublicHttpsUrl("https://localhost/ir")).toThrow();
-    expect(() => service.assertPublicHttpsUrl("https://127.0.0.1/ir")).toThrow();
-    expect(() => service.assertPublicHttpsUrl("https://user:pass@example.com/ir")).toThrow();
-    expect(() => service.assertPublicHttpsUrl("https://example.com/ir")).not.toThrow();
+    expect(() =>
+      service.assertPublicHttpsUrl("http://example.com/ir"),
+    ).toThrow();
+    expect(() =>
+      service.assertPublicHttpsUrl("https://localhost/ir"),
+    ).toThrow();
+    expect(() =>
+      service.assertPublicHttpsUrl("https://127.0.0.1/ir"),
+    ).toThrow();
+    expect(() =>
+      service.assertPublicHttpsUrl("https://user:pass@example.com/ir"),
+    ).toThrow();
+    expect(() =>
+      service.assertPublicHttpsUrl("https://example.com/ir"),
+    ).not.toThrow();
   });
 
   it("登録済み企業IRを取得し、所有者付きで更新する", async () => {
@@ -184,12 +197,16 @@ describe("thesis research source service", () => {
 
     expect(result.errors).toEqual([]);
     expect(result.sources.map((item) => item.source.sourceType)).toEqual([
-      "news",
-      "user_document",
       "financial_statement",
+      "user_document",
+      "news",
     ]);
-    expect(result.sources.map((item) => item.source.ref)).toEqual(["S1", "S2", "S3"]);
-    expect(result.sources[2].content).toContain("売上: 1,000 JPY");
+    expect(result.sources.map((item) => item.source.ref)).toEqual([
+      "S1",
+      "S2",
+      "S3",
+    ]);
+    expect(result.sources[0].content).toContain("売上: 1,000 JPY");
   });
 
   it("ナビゲーションだけのHTMLを調査ソースとして採用しない", async () => {
@@ -204,12 +221,17 @@ describe("thesis research source service", () => {
         publisher: "A社",
       },
     });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
-      new Response(
-        "<html><body><nav>会社情報 製品情報 IR情報 ニュース</nav></body></html>",
-        { headers: { "content-type": "text/html" } },
-      ),
-    ));
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            "<html><body><nav>会社情報 製品情報 IR情報 ニュース</nav></body></html>",
+            { headers: { "content-type": "text/html" } },
+          ),
+        ),
+    );
 
     const result = await service.collectThesisResearchSources({
       userId: "user-a",
@@ -286,7 +308,10 @@ describe("thesis research source service", () => {
         publisher: "A社",
       },
     });
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network error")));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new Error("network error")),
+    );
 
     const result = await service.collectThesisResearchSources({
       userId: "user-a",

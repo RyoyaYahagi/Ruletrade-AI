@@ -1,6 +1,10 @@
 import "server-only";
 
 import { createDatabaseClient } from "@/lib/db/database-client";
+import {
+  edinetDbClient,
+  isEdinetDbConfigured,
+} from "@/lib/edinetdb/edinetdb-client";
 import { AppError } from "@/lib/errors/app-error";
 import { ThesisResearchSourceInputSchema } from "@/schemas/rules/thesis-research-schema";
 import { JSDOM } from "jsdom";
@@ -173,13 +177,25 @@ export async function getThesisResearchSourceVersion(params: {
 
   const timestamps = [
     ...(catalog.data ?? []).map((row: LooseRow) => row.updated_at),
-    ...(documents.data ?? []).flatMap((row: LooseRow) => [row.uploaded_at, row.created_at, row.updated_at]),
-    ...(news.data ?? []).flatMap((row: LooseRow) => [row.published_at, row.created_at]),
-    ...(statements.data ?? []).flatMap((row: LooseRow) => [row.filed_at, row.created_at]),
+    ...(documents.data ?? []).flatMap((row: LooseRow) => [
+      row.uploaded_at,
+      row.created_at,
+      row.updated_at,
+    ]),
+    ...(news.data ?? []).flatMap((row: LooseRow) => [
+      row.published_at,
+      row.created_at,
+    ]),
+    ...(statements.data ?? []).flatMap((row: LooseRow) => [
+      row.filed_at,
+      row.created_at,
+    ]),
   ]
-    .filter((value): value is string => typeof value === "string" && value.length > 0)
+    .filter(
+      (value): value is string => typeof value === "string" && value.length > 0,
+    )
     .sort((left, right) => Date.parse(right) - Date.parse(left));
-  return `${timestamps[0] ?? "none"}|search:${getThesisSearchSourceVersion()}|extract:${SOURCE_EXTRACTION_VERSION}`;
+  return `${timestamps[0] ?? "none"}|search:${getThesisSearchSourceVersion()}|edinetdb:${isEdinetDbConfigured() ? "enabled" : "disabled"}|extract:${SOURCE_EXTRACTION_VERSION}`;
 }
 
 export async function collectThesisResearchSources(params: {
@@ -212,7 +228,7 @@ export async function collectThesisResearchSources(params: {
       .eq("ticker", params.ticker)
       .eq("market", market)
       .order("fiscal_period", { ascending: false })
-      .limit(4),
+      .limit(6),
   ]);
 
   const queryError = [newsMatches, documents, statements].find(
@@ -223,6 +239,32 @@ export async function collectThesisResearchSources(params: {
   const sources: CollectedThesisResearchSource[] = [];
   const errors: string[] = [];
   const now = new Date().toISOString();
+
+  for (const row of statements.data ?? []) {
+    const content = formatFinancialStatement(row);
+    sources.push({
+      content,
+      source: toPublicSource({
+        id: `financial-${String(row.id)}`,
+        source_type: "financial_statement",
+        url: null,
+        title: `${params.ticker} ${String(row.fiscal_period ?? "")} 財務数値`,
+        publisher: formatFinancialPublisher(row.source),
+        published_at: row.filed_at == null ? null : String(row.filed_at),
+        retrieved_at: now,
+        excerpt: content,
+        highlight_text: content.slice(0, 400),
+        content,
+      }),
+    });
+  }
+
+  const edinetCollection = await collectEdinetDbResearchSources({
+    ticker: params.ticker,
+    now,
+  });
+  sources.push(...edinetCollection.sources);
+  errors.push(...edinetCollection.errors);
 
   const catalogResults = await Promise.all(
     catalog.map(async (row: LooseRow) => {
@@ -242,7 +284,8 @@ export async function collectThesisResearchSources(params: {
             url: normalizeExternalUrl(fetched.url),
             title: String(row.title),
             publisher: String(row.publisher),
-            published_at: row.published_at == null ? null : String(row.published_at),
+            published_at:
+              row.published_at == null ? null : String(row.published_at),
             retrieved_at: now,
             excerpt: fetched.excerpt,
             highlight_text: fetched.highlightText,
@@ -259,6 +302,28 @@ export async function collectThesisResearchSources(params: {
   for (const result of catalogResults) {
     if ("error" in result) errors.push(result.error);
     else sources.push(result);
+  }
+
+  for (const row of documents.data ?? []) {
+    const content = String(row.extracted_text ?? "").trim();
+    if (!content) continue;
+    sources.push({
+      content,
+      source: toPublicSource({
+        id: `document-${String(row.id)}`,
+        source_type: "user_document",
+        url: normalizeExternalUrl(
+          row.source_url == null ? null : String(row.source_url),
+        ),
+        title: String(row.title),
+        publisher: "ユーザー資料",
+        published_at: row.uploaded_at == null ? null : String(row.uploaded_at),
+        retrieved_at: now,
+        excerpt: content.slice(0, MAX_SOURCE_EXCERPT_CHARS),
+        highlight_text: chooseHighlightText(content),
+        content,
+      }),
+    });
   }
 
   const newsIds = (newsMatches.data ?? [])
@@ -283,7 +348,8 @@ export async function collectThesisResearchSources(params: {
           url: normalizeExternalUrl(row.url == null ? null : String(row.url)),
           title: String(row.title),
           publisher: String(row.source ?? "ニュース").trim() || "ニュース",
-          published_at: row.published_at == null ? null : String(row.published_at),
+          published_at:
+            row.published_at == null ? null : String(row.published_at),
           retrieved_at: now,
           excerpt: content.slice(0, MAX_SOURCE_EXCERPT_CHARS),
           highlight_text: chooseHighlightText(content),
@@ -293,46 +359,7 @@ export async function collectThesisResearchSources(params: {
     }
   }
 
-  for (const row of documents.data ?? []) {
-    const content = String(row.extracted_text ?? "").trim();
-    if (!content) continue;
-    sources.push({
-      content,
-      source: toPublicSource({
-        id: `document-${String(row.id)}`,
-        source_type: "user_document",
-        url: normalizeExternalUrl(row.source_url == null ? null : String(row.source_url)),
-        title: String(row.title),
-        publisher: "ユーザー資料",
-        published_at: row.uploaded_at == null ? null : String(row.uploaded_at),
-        retrieved_at: now,
-        excerpt: content.slice(0, MAX_SOURCE_EXCERPT_CHARS),
-        highlight_text: chooseHighlightText(content),
-        content,
-      }),
-    });
-  }
-
-  for (const row of statements.data ?? []) {
-    const content = formatFinancialStatement(row);
-    sources.push({
-      content,
-      source: toPublicSource({
-        id: `financial-${String(row.id)}`,
-        source_type: "financial_statement",
-        url: null,
-        title: `${params.ticker} ${String(row.fiscal_period ?? "")} 財務数値`,
-        publisher: formatFinancialPublisher(row.source),
-        published_at: row.filed_at == null ? null : String(row.filed_at),
-        retrieved_at: now,
-        excerpt: content,
-        highlight_text: content.slice(0, 400),
-        content,
-      }),
-    });
-  }
-
-  if (sources.length === 0 && errors.length === 0) {
+  if (sources.length === 0) {
     const searchCollection = await searchThesisResearchSources({
       ticker: params.ticker,
       companyName: params.companyName,
@@ -405,10 +432,120 @@ function formatFinancialStatement(row: Record<string, unknown>) {
 }
 
 function formatFinancialPublisher(source: unknown) {
-  if (source === "edinet") return "EDINET";
+  if (source === "edinet") return "EDINET DB";
   if (source === "manual") return "管理者入力";
   if (source === "mock") return "Mock財務データ";
   return "財務データ";
+}
+
+const EDINET_SECTION_QUERIES = ["事業の内容", "経営方針", "事業等のリスク"];
+const EDINETDB_PUBLIC_URL = "https://edinetdb.jp";
+
+async function collectEdinetDbResearchSources(params: {
+  ticker: string;
+  now: string;
+}): Promise<ResearchCollectionResult> {
+  if (!isEdinetDbConfigured()) return { sources: [], errors: [] };
+
+  const sources: CollectedThesisResearchSource[] = [];
+  const errors: string[] = [];
+  let companyCode: string;
+  try {
+    companyCode = await edinetDbClient.resolveCompanyCode(params.ticker);
+  } catch (error) {
+    return {
+      sources,
+      errors: [`EDINET DB企業コード解決: ${formatCollectionError(error)}`],
+    };
+  }
+
+  const [earningsResult, sectionsResult] = await Promise.allSettled([
+    edinetDbClient.getEarnings(companyCode, 1),
+    edinetDbClient.searchIrSections({
+      companyCode,
+      queries: EDINET_SECTION_QUERIES,
+      limit: 4,
+    }),
+  ]);
+
+  if (earningsResult.status === "fulfilled") {
+    const row = earningsResult.value[0];
+    const content = row ? formatEdinetEarnings(row) : "";
+    if (content) {
+      sources.push({
+        content,
+        source: toPublicSource({
+          id: `edinetdb-earnings-${params.ticker}`,
+          source_type: "edinetdb",
+          url:
+            normalizeExternalUrl(String(row.pdf_url ?? "")) ??
+            EDINETDB_PUBLIC_URL,
+          title: `${params.ticker} 決算短信サマリ`,
+          publisher: "EDINET DB",
+          published_at:
+            row.disclosure_date == null ? null : String(row.disclosure_date),
+          retrieved_at: params.now,
+          excerpt: content.slice(0, MAX_SOURCE_EXCERPT_CHARS),
+          highlight_text: chooseHighlightText(content),
+          content,
+        }),
+      });
+    }
+  } else {
+    errors.push(
+      `EDINET DB決算短信: ${formatCollectionError(earningsResult.reason)}`,
+    );
+  }
+
+  if (sectionsResult.status === "fulfilled") {
+    for (const [index, row] of sectionsResult.value.slice(0, 4).entries()) {
+      const body = String(row.body ?? "").trim();
+      if (!body) continue;
+      const heading = String(row.heading ?? "有報セクション").trim();
+      const content = [heading, body].join("\n");
+      sources.push({
+        content,
+        source: toPublicSource({
+          id: `edinetdb-section-${params.ticker}-${index + 1}`,
+          source_type: "edinetdb",
+          url: EDINETDB_PUBLIC_URL,
+          title: `${String(row.pdf_title ?? "有価証券報告書")} / ${heading}`,
+          publisher: "EDINET DB",
+          published_at:
+            row.period_year == null ? null : String(row.period_year),
+          retrieved_at: params.now,
+          excerpt: body.slice(0, MAX_SOURCE_EXCERPT_CHARS),
+          highlight_text: chooseHighlightText(body),
+          content,
+        }),
+      });
+    }
+  } else {
+    errors.push(
+      `EDINET DB有報セクション: ${formatCollectionError(sectionsResult.reason)}`,
+    );
+  }
+
+  return { sources, errors };
+}
+
+function formatEdinetEarnings(row: Record<string, unknown>) {
+  const values = [
+    ["開示日", row.disclosure_date],
+    ["会計期間", row.fiscal_year ?? row.fiscal_period],
+    ["売上", row.revenue],
+    ["営業利益", row.operating_income],
+    ["純利益", row.net_income],
+    ["EPS", row.eps],
+    ["1株配当", row.dividend_per_share],
+  ].filter(([, value]) => value != null && String(value).trim() !== "");
+  return values
+    .map(([label, value]) => `${label}: ${String(value)}`)
+    .join("\n");
+}
+
+function formatCollectionError(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function formatNumber(value: unknown) {

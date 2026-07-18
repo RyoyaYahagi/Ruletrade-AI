@@ -57,7 +57,9 @@ export function ThesisDraftResearchPanel({
   const [pendingSourceRef, setPendingSourceRef] = useState<string | null>(null);
 
   useEffect(() => {
-    const sourceRef = window.location.hash.match(/^#thesis-source-(S\d+)$/)?.[1];
+    const sourceRef = window.location.hash.match(
+      /^#thesis-source-(S\d+)$/,
+    )?.[1];
     if (!sourceRef) return;
     const frame = window.requestAnimationFrame(() => {
       setResearchOpen(true);
@@ -85,7 +87,10 @@ export function ThesisDraftResearchPanel({
     return () => window.cancelAnimationFrame(frame);
   }, [pendingSourceRef, research.sources, sourcesOpen]);
 
-  function focusSource(sourceRef: string, event: React.MouseEvent<HTMLAnchorElement>) {
+  function focusSource(
+    sourceRef: string,
+    event: React.MouseEvent<HTMLAnchorElement>,
+  ) {
     event.preventDefault();
     setResearchOpen(true);
     setPendingSourceRef(sourceRef);
@@ -106,7 +111,10 @@ export function ThesisDraftResearchPanel({
         }}
         data-testid="thesis-research-toggle"
       >
-        <span className="mr-2 inline-block transition-transform group-open:rotate-90" aria-hidden="true">
+        <span
+          className="mr-2 inline-block transition-transform group-open:rotate-90"
+          aria-hidden="true"
+        >
           ›
         </span>
         <h3 className="inline font-semibold">企業調査に基づく仮説</h3>
@@ -179,13 +187,18 @@ export function ThesisDraftResearchPanel({
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-xs font-semibold text-blue-800">
-                        [{source.ref}] {source.publisher}
+                        [{source.ref}]{" "}
+                        {formatResearchSourceType(source.sourceType)} /{" "}
+                        {source.publisher}
                       </p>
                       <h4 className="mt-1 font-medium">{source.title}</h4>
                     </div>
                     {source.url ? (
                       <a
-                        href={buildTextFragmentUrl(source.url, source.highlightText)}
+                        href={buildTextFragmentUrl(
+                          source.url,
+                          source.highlightText,
+                        )}
                         target="_blank"
                         rel="noreferrer"
                         className="shrink-0 text-xs underline"
@@ -195,13 +208,17 @@ export function ThesisDraftResearchPanel({
                     ) : null}
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    {source.publishedAt ? `公開日: ${source.publishedAt}` : "内部資料"}
+                    {source.publishedAt
+                      ? `公開日: ${source.publishedAt}`
+                      : "内部資料"}
                   </p>
                   {sourceEvidence.length > 0 ? (
                     <div className="mt-2 space-y-2 leading-6">
                       {sourceEvidence.map((item, index) => (
                         <div key={`${item.quote}-${index}`}>
-                          <mark className="bg-yellow-200 px-1">{item.quote}</mark>
+                          <mark className="bg-yellow-200 px-1">
+                            {item.quote}
+                          </mark>
                           <p className="mt-1 text-xs text-muted-foreground">
                             引用理由: {item.reason}
                           </p>
@@ -210,7 +227,9 @@ export function ThesisDraftResearchPanel({
                     </div>
                   ) : (
                     <p className="mt-2 leading-6">
-                      <mark className="bg-yellow-200 px-1">{source.highlightText}</mark>
+                      <mark className="bg-yellow-200 px-1">
+                        {source.highlightText}
+                      </mark>
                     </p>
                   )}
                   {source.excerpt !== source.highlightText ? (
@@ -234,13 +253,36 @@ export function ThesisDraftResearchPanel({
   );
 }
 
+function formatResearchSourceType(sourceType: string) {
+  if (sourceType === "edinetdb") return "EDINET DB";
+  if (sourceType === "financial_statement") return "財務数値";
+  if (sourceType === "user_document") return "ユーザー資料";
+  if (sourceType === "company_ir") return "企業IR";
+  if (sourceType === "primary") return "一次資料";
+  if (sourceType === "news") return "ニュース";
+  if (sourceType === "search") return "検索";
+  return sourceType;
+}
+
 function ResearchSummary({ research }: { research: ThesisResearch }) {
   return (
     <div className="grid gap-3 text-sm sm:grid-cols-2">
-      <SummaryBlock title="この企業での成長の定義" items={[research.growthDefinition]} />
-      <SummaryBlock title="確認する成長指標" items={research.growthIndicators} />
-      <SummaryBlock title="数週間〜数か月の観測要因" items={research.nearTermFactors} />
-      <SummaryBlock title="仮説の反証条件" items={research.invalidationConditions} />
+      <SummaryBlock
+        title="この企業での成長の定義"
+        items={[research.growthDefinition]}
+      />
+      <SummaryBlock
+        title="確認する成長指標"
+        items={research.growthIndicators}
+      />
+      <SummaryBlock
+        title="数週間〜数か月の観測要因"
+        items={research.nearTermFactors}
+      />
+      <SummaryBlock
+        title="仮説の反証条件"
+        items={research.invalidationConditions}
+      />
     </div>
   );
 }
@@ -250,7 +292,9 @@ function SummaryBlock({ title, items }: { title: string; items: string[] }) {
     <div className="rounded-md border bg-white p-3">
       <h4 className="font-medium">{title}</h4>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5">
-        {items.map((item) => <li key={item}>{item}</li>)}
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
       </ul>
     </div>
   );
@@ -276,11 +320,20 @@ function ResearchSourceForm({
     setIsSaving(true);
     setMessage(null);
     try {
-      const response = await fetch(`/api/rule-sessions/${sessionId}/research-sources`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sourceType, url, title, publisher, publishedAt: publishedAt || null }),
-      });
+      const response = await fetch(
+        `/api/rule-sessions/${sessionId}/research-sources`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sourceType,
+            url,
+            title,
+            publisher,
+            publishedAt: publishedAt || null,
+          }),
+        },
+      );
       const json = await response.json();
       if (!response.ok || !json.ok) {
         setMessage(json.error?.message ?? "ソースを登録できませんでした。");
@@ -299,18 +352,54 @@ function ResearchSourceForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2 rounded-md border bg-white p-3">
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-2 rounded-md border bg-white p-3"
+    >
       <div className="grid gap-2 sm:grid-cols-2">
-        <select value={sourceType} onChange={(event) => setSourceType(event.target.value)} className="rounded-md border px-2 py-2 text-sm">
+        <select
+          value={sourceType}
+          onChange={(event) => setSourceType(event.target.value)}
+          className="rounded-md border px-2 py-2 text-sm"
+        >
           <option value="company_ir">企業IR</option>
           <option value="primary">一次資料</option>
         </select>
-        <input value={publisher} onChange={(event) => setPublisher(event.target.value)} placeholder="発行元" className="rounded-md border px-2 py-2 text-sm" required />
+        <input
+          value={publisher}
+          onChange={(event) => setPublisher(event.target.value)}
+          placeholder="発行元"
+          className="rounded-md border px-2 py-2 text-sm"
+          required
+        />
       </div>
-      <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="資料タイトル" className="w-full rounded-md border px-2 py-2 text-sm" required />
-      <input value={publishedAt} onChange={(event) => setPublishedAt(event.target.value)} type="date" className="w-full rounded-md border px-2 py-2 text-sm" aria-label="公開日" />
-      <input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://..." type="url" className="w-full rounded-md border px-2 py-2 text-sm" required />
-      <button type="submit" disabled={isSaving} className="rounded-md bg-black px-3 py-2 text-sm text-white disabled:opacity-50">
+      <input
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        placeholder="資料タイトル"
+        className="w-full rounded-md border px-2 py-2 text-sm"
+        required
+      />
+      <input
+        value={publishedAt}
+        onChange={(event) => setPublishedAt(event.target.value)}
+        type="date"
+        className="w-full rounded-md border px-2 py-2 text-sm"
+        aria-label="公開日"
+      />
+      <input
+        value={url}
+        onChange={(event) => setUrl(event.target.value)}
+        placeholder="https://..."
+        type="url"
+        className="w-full rounded-md border px-2 py-2 text-sm"
+        required
+      />
+      <button
+        type="submit"
+        disabled={isSaving}
+        className="rounded-md bg-black px-3 py-2 text-sm text-white disabled:opacity-50"
+      >
         {isSaving ? "登録中..." : "ソースを登録"}
       </button>
       {message ? <p className="text-xs text-red-700">{message}</p> : null}

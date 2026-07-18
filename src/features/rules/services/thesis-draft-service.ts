@@ -1,5 +1,6 @@
 import "server-only";
 
+import { env } from "@/env";
 import { callAi } from "@/lib/ai/provider-gateway";
 import type { AIProviderErrorCode } from "@/lib/ai/ai-provider-error";
 import { AppError } from "@/lib/errors/app-error";
@@ -22,9 +23,7 @@ import {
 import { runSafetyCheck } from "@/lib/safety/safety-check-service";
 import { runComplianceGate } from "@/features/legal/services/compliance-gate-service";
 import { markAiRunLogOutcome } from "@/lib/ai/logs/mark-ai-run-log-outcome";
-import {
-  FALLBACK_BREAKER_CANDIDATES,
-} from "@/features/rules/constants/question-catalog";
+import { FALLBACK_BREAKER_CANDIDATES } from "@/features/rules/constants/question-catalog";
 import {
   buildThesisDraftPrompt,
   THESIS_DRAFT_PROMPT_VERSION,
@@ -83,7 +82,11 @@ export async function generateThesisDraft(params: {
     .single();
 
   if (sessionError || !session) {
-    throw new AppError("NOT_FOUND", "ルール作成セッションが見つかりません。", 404);
+    throw new AppError(
+      "NOT_FOUND",
+      "ルール作成セッションが見つかりません。",
+      404,
+    );
   }
 
   const { data: answers, error: answersError } = await db
@@ -103,11 +106,13 @@ export async function generateThesisDraft(params: {
     );
   }
 
-  const answerInput = (answers ?? []).map((answer: Record<string, unknown>) => ({
-    questionKey: String(answer.question_key),
-    answerText: answer.answer_text,
-    answerJson: answer.answer_json,
-  }));
+  const answerInput = (answers ?? []).map(
+    (answer: Record<string, unknown>) => ({
+      questionKey: String(answer.question_key),
+      answerText: answer.answer_text,
+      answerJson: answer.answer_json,
+    }),
+  );
   const sourceVersion = await getThesisResearchSourceVersion({
     userId: params.userId,
     ticker: session.ticker,
@@ -160,23 +165,31 @@ export async function generateThesisDraft(params: {
     userId: params.userId,
     taskType: "rule_draft_generation",
     queryText: `${session.ticker} ${session.company_name ?? ""} 投資仮説`,
-    sourceTypes: ["rule_session", "alert_resolution", "holistic_review", "earnings_report"],
+    sourceTypes: [
+      "rule_session",
+      "alert_resolution",
+      "holistic_review",
+      "earnings_report",
+    ],
     maxContextChars: 1500,
   });
 
   params.onPhase?.("researching_financials");
-  const cachedSourceContents = parseCachedSourceContents(cachedRun?.research_json);
-  const collectionPromise = cachedSourceContents.length > 0
-    ? Promise.resolve({
-        sources: cachedSourceContents,
-        errors: readResearchErrors(cachedRun?.research_json),
-      })
-    : collectThesisResearchSources({
-        userId: params.userId,
-        ticker: session.ticker,
-        market: session.market ?? "JP",
-        companyName: session.company_name,
-      });
+  const cachedSourceContents = parseCachedSourceContents(
+    cachedRun?.research_json,
+  );
+  const collectionPromise =
+    cachedSourceContents.length > 0
+      ? Promise.resolve({
+          sources: cachedSourceContents,
+          errors: readResearchErrors(cachedRun?.research_json),
+        })
+      : collectThesisResearchSources({
+          userId: params.userId,
+          ticker: session.ticker,
+          market: session.market ?? "JP",
+          companyName: session.company_name,
+        });
   const [ragResult, collection] = await Promise.all([
     ragPromise,
     collectionPromise,
@@ -489,22 +502,61 @@ async function persistBreakerCandidates(params: {
   });
 }
 
-function buildResearchContext(
+export function buildResearchContext(
   sources: Array<{ source: ThesisResearchSource; content: string }>,
 ) {
-  const MAX_SOURCE_CONTEXT_CHARS = 4_000;
-  const MAX_RESEARCH_CONTEXT_CHARS = 16_000;
-
-  return sources
-    .map(({ source, content }) =>
-      [
-        `[${source.ref}] ${source.title} / ${source.publisher}`,
-        `URL: ${source.url ?? "内部データ"}`,
-        `本文: ${content.slice(0, MAX_SOURCE_CONTEXT_CHARS)}`,
-      ].join("\n"),
+  const sourceBlocks = [...sources]
+    .sort(
+      (left, right) =>
+        sourcePriority(left.source.sourceType) -
+        sourcePriority(right.source.sourceType),
     )
-    .join("\n\n")
-    .slice(0, MAX_RESEARCH_CONTEXT_CHARS);
+    .map(({ source, content }) => {
+      const maxChars = sourceContentLimit(source.sourceType);
+      return {
+        sourceType: source.sourceType,
+        block: [
+          `[${source.ref}] ${source.title} / ${source.publisher}`,
+          `URL: ${source.url ?? "内部データ"}`,
+          `本文: ${content.slice(0, maxChars)}`,
+        ].join("\n"),
+      };
+    });
+  const financialBlocks = sourceBlocks
+    .filter((item) => item.sourceType === "financial_statement")
+    .map((item) => item.block);
+  const otherBlocks = sourceBlocks
+    .filter((item) => item.sourceType !== "financial_statement")
+    .map((item) => item.block);
+  const contextLimit = env.THESIS_RESEARCH_CONTEXT_CHARS;
+  let context = financialBlocks.join("\n\n");
+  for (const block of otherBlocks) {
+    const separator = context ? "\n\n" : "";
+    if (context.length + separator.length + block.length > contextLimit) break;
+    context += `${separator}${block}`;
+  }
+  return context;
+}
+
+function sourcePriority(sourceType: ThesisResearchSource["sourceType"]) {
+  if (sourceType === "financial_statement") return 0;
+  if (sourceType === "edinetdb") return 1;
+  if (
+    sourceType === "company_ir" ||
+    sourceType === "primary" ||
+    sourceType === "user_document"
+  )
+    return 2;
+  if (sourceType === "news") return 3;
+  return 4;
+}
+
+function sourceContentLimit(sourceType: ThesisResearchSource["sourceType"]) {
+  if (sourceType === "financial_statement") return 600;
+  if (sourceType === "edinetdb") return 3_000;
+  if (sourceType === "news") return 1_000;
+  if (sourceType === "search") return 2_000;
+  return 4_000;
 }
 
 function verifyDraftEvidence(params: {
@@ -604,7 +656,9 @@ function stripMarkdownHeadingLines(value: string) {
 function readResearchErrors(value: unknown) {
   if (!value || typeof value !== "object") return [];
   const errors = (value as { errors?: unknown }).errors;
-  return Array.isArray(errors) ? errors.filter((item): item is string => typeof item === "string") : [];
+  return Array.isArray(errors)
+    ? errors.filter((item): item is string => typeof item === "string")
+    : [];
 }
 
 function buildDraftResponse(params: {
@@ -618,10 +672,12 @@ function buildDraftResponse(params: {
   const displayedSources = params.sources.filter((source) => source.verified);
   return {
     thesisDraft: params.draft.thesis,
-    breakerCandidates: params.draft.breakers.map(({ description, newsKeywords }) => ({
-      description,
-      newsKeywords,
-    })),
+    breakerCandidates: params.draft.breakers.map(
+      ({ description, newsKeywords }) => ({
+        description,
+        newsKeywords,
+      }),
+    ),
     thesisSegments: params.draft.thesisSegments,
     evidence: params.draft.evidence,
     research: {

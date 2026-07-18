@@ -7,6 +7,7 @@ export const ThesisResearchSourceTypeSchema = z.enum([
   "search",
   "user_document",
   "financial_statement",
+  "edinetdb",
 ]);
 
 export const ThesisResearchSourceInputSchema = z.object({
@@ -50,7 +51,10 @@ export const ThesisDraftOutputSchema = z.object({
   growthDefinition: z.string().trim().min(1).max(500),
   growthIndicators: z.array(z.string().trim().min(1).max(240)).min(1).max(6),
   nearTermFactors: z.array(z.string().trim().min(1).max(240)).min(1).max(6),
-  invalidationConditions: z.array(z.string().trim().min(1).max(240)).min(1).max(6),
+  invalidationConditions: z
+    .array(z.string().trim().min(1).max(240))
+    .min(1)
+    .max(6),
   breakers: z
     .array(
       z.object({

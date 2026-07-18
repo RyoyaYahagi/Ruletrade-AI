@@ -378,6 +378,18 @@ const schemaStatements = [
     created_at text not null default (datetime('now')),
     unique (ticker, market, fiscal_period, source)
   )`,
+  `create table if not exists company_profiles (
+    id text primary key,
+    ticker text not null,
+    market text not null default 'JP',
+    name text,
+    industry text,
+    description text,
+    fetched_at text not null,
+    created_at text not null default (datetime('now')),
+    updated_at text not null default (datetime('now')),
+    unique (ticker, market)
+  )`,
   `create table if not exists knowledge_articles (
     id text primary key,
     title text not null,
@@ -436,6 +448,7 @@ const schemaStatements = [
   `create index if not exists idx_auth_sessions_user on auth_sessions(user_id)`,
   `create index if not exists idx_auth_sessions_expiry on auth_sessions(expires_at)`,
   `create index if not exists idx_financial_statements_ticker_period on financial_statements(ticker, market, fiscal_period desc)`,
+  `create index if not exists idx_company_profiles_ticker_market on company_profiles(ticker, market)`,
   `create index if not exists idx_knowledge_articles_active on knowledge_articles(is_active, updated_at desc)`,
   `create index if not exists idx_api_access_tokens_user on api_access_tokens(user_id, created_at desc)`,
   `create index if not exists idx_api_tool_audit_logs_token on api_tool_audit_logs(token_id, created_at desc)`,
@@ -469,7 +482,12 @@ export function initializeSqliteSchema(db: Database.Database) {
   ensureColumn(db, "app_users", "role", "text not null default 'user'");
   ensureColumn(db, "user_ui_preferences", "ai_provider", "text");
   ensureColumn(db, "user_ui_preferences", "ai_model", "text");
-  ensureColumn(db, "rule_questions", "allow_unknown", "integer not null default 1");
+  ensureColumn(
+    db,
+    "rule_questions",
+    "allow_unknown",
+    "integer not null default 1",
+  );
   ensureColumn(db, "rule_questions", "unknown_default_json", "text");
   ensureColumn(db, "rule_questions", "breaker_source", "text");
   ensureColumn(db, "rule_alert_events", "resolution", "text");
@@ -479,7 +497,12 @@ export function initializeSqliteSchema(db: Database.Database) {
   ensureColumn(db, "price_quotes", "market", "text not null default 'JP'");
   ensureColumn(db, "price_quotes", "source", "text not null default 'mock'");
   if (hasTable(db, "user_documents")) {
-    ensureColumn(db, "user_documents", "document_kind", "text not null default 'note'");
+    ensureColumn(
+      db,
+      "user_documents",
+      "document_kind",
+      "text not null default 'note'",
+    );
     ensureColumn(db, "user_documents", "fiscal_period", "text");
     ensureColumn(db, "user_documents", "ticker", "text");
   }
@@ -494,11 +517,11 @@ export function initializeSqliteSchema(db: Database.Database) {
 }
 
 function hasColumn(db: Database.Database, table: string, column: string) {
-  return (db
-    .prepare(`pragma table_info("${table.replaceAll('"', '""')}")`)
-    .all() as Array<{ name: string }>).some(
-    (candidate) => candidate.name === column,
-  );
+  return (
+    db
+      .prepare(`pragma table_info("${table.replaceAll('"', '""')}")`)
+      .all() as Array<{ name: string }>
+  ).some((candidate) => candidate.name === column);
 }
 
 function hasTable(db: Database.Database, table: string) {

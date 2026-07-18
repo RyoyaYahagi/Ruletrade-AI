@@ -33,12 +33,36 @@ export function FinancialStatementCard({
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-        <FinancialValue label="売上" value={statement?.revenue} suffix={statement?.currency} />
-        <FinancialValue label="営業利益" value={statement?.operating_income} suffix={statement?.currency} />
-        <FinancialValue label="純利益" value={statement?.net_income} suffix={statement?.currency} />
-        <FinancialValue label="EPS" value={statement?.eps} suffix={statement?.currency} />
-        <FinancialValue label="1株配当" value={statement?.dividend_per_share} suffix={statement?.currency} />
-        <FinancialValue label="自己資本比率" value={statement?.equity_ratio} suffix="%" />
+        <FinancialValue
+          label="売上"
+          value={statement?.revenue}
+          suffix={statement?.currency}
+        />
+        <FinancialValue
+          label="営業利益"
+          value={statement?.operating_income}
+          suffix={statement?.currency}
+        />
+        <FinancialValue
+          label="純利益"
+          value={statement?.net_income}
+          suffix={statement?.currency}
+        />
+        <FinancialValue
+          label="EPS"
+          value={statement?.eps}
+          suffix={statement?.currency}
+        />
+        <FinancialValue
+          label="1株配当"
+          value={statement?.dividend_per_share}
+          suffix={statement?.currency}
+        />
+        <FinancialValue
+          label="自己資本比率"
+          value={statement?.equity_ratio}
+          suffix="%"
+        />
       </dl>
 
       <div className="mt-4 space-y-1 text-xs text-muted-foreground">
@@ -62,7 +86,8 @@ function FinancialValue({
     <div className="rounded-md bg-gray-50 p-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-1 font-medium">
-        {formatFinancialValue(value)}{value == null || !suffix ? "" : ` ${suffix}`}
+        {formatFinancialValue(value)}
+        {value == null || !suffix ? "" : ` ${suffix}`}
       </dd>
     </div>
   );
@@ -74,7 +99,7 @@ export function formatFinancialValue(value: number | null | undefined) {
 }
 
 function formatSource(source: string | null | undefined) {
-  if (source === "edinet") return "EDINET";
+  if (source === "edinet") return "EDINET DB";
   if (source === "manual") return "管理者入力";
   if (source === "mock") return "Mock";
   return source ?? "未取得";

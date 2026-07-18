@@ -35,8 +35,15 @@ const EnvSchema = z.object({
   PRICE_PROVIDER: z.enum(["mock", "stooq"]).default("mock"),
   FINANCIALS_PROVIDER: z.enum(["mock", "edinet"]).default("mock"),
   EDINET_API_KEY: z.string().optional(),
+  EDINETDB_API_KEY: z.string().optional(),
+  EDINETDB_BASE_URL: z.string().url().default("https://edinetdb.jp/v1"),
   THESIS_SEARCH_API_URL: z.string().url().optional(),
   THESIS_SEARCH_API_KEY: z.string().optional(),
+  THESIS_RESEARCH_CONTEXT_CHARS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(24000),
 
   OPENAI_EMBEDDING_MODEL: z.string().default("text-embedding-3-small"),
   GEMINI_EMBEDDING_MODEL: z.string().default("gemini-embedding-001"),
@@ -106,8 +113,11 @@ export const env = EnvSchema.parse({
   PRICE_PROVIDER: process.env.PRICE_PROVIDER,
   FINANCIALS_PROVIDER: process.env.FINANCIALS_PROVIDER,
   EDINET_API_KEY: process.env.EDINET_API_KEY,
+  EDINETDB_API_KEY: process.env.EDINETDB_API_KEY,
+  EDINETDB_BASE_URL: process.env.EDINETDB_BASE_URL,
   THESIS_SEARCH_API_URL: process.env.THESIS_SEARCH_API_URL,
   THESIS_SEARCH_API_KEY: process.env.THESIS_SEARCH_API_KEY,
+  THESIS_RESEARCH_CONTEXT_CHARS: process.env.THESIS_RESEARCH_CONTEXT_CHARS,
 
   OPENAI_EMBEDDING_MODEL: process.env.OPENAI_EMBEDDING_MODEL,
   GEMINI_EMBEDDING_MODEL: process.env.GEMINI_EMBEDDING_MODEL,
