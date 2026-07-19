@@ -23,7 +23,8 @@
     "openapi:check": "npm run openapi:lint && npm run openapi:types",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:eval": "tsx scripts/run-evals.ts",
+    "test:eval": "tsx --tsconfig tsconfig.scripts.json scripts/run-evals.ts",
+    "eval:seed": "tsx --tsconfig tsconfig.scripts.json scripts/seed-eval-cases.ts",
     "codex:smoke": "tsx scripts/codex-ai-smoke.ts",
     "codex:app-server": "codex app-server --listen ws://127.0.0.1:8765"
   },

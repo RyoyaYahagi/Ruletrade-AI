@@ -6,11 +6,13 @@ const {
   mockGetAiDeveloperSettings,
   mockRunComplianceGate,
   mockLoadPortfolioState,
+  mockRunMeteredAiCall,
 } = vi.hoisted(() => ({
   mockCallAi: vi.fn(),
   mockGetAiDeveloperSettings: vi.fn(),
   mockRunComplianceGate: vi.fn(),
   mockLoadPortfolioState: vi.fn(),
+  mockRunMeteredAiCall: vi.fn(),
 }));
 
 vi.mock("@/lib/ai/provider-gateway", () => ({
@@ -27,6 +29,11 @@ vi.mock("@/features/legal/services/compliance-gate-service", () => ({
 
 vi.mock("@/features/portfolio/services/portfolio-compliance-service", () => ({
   loadPortfolioState: mockLoadPortfolioState,
+}));
+
+// コスト上限チェックは永続DBの使用量に依存するため、モックして決定的に実行する。
+vi.mock("@/lib/cost-limit/run-metered-ai-call", () => ({
+  runMeteredAiCall: mockRunMeteredAiCall,
 }));
 
 const guidance = {
@@ -50,6 +57,11 @@ const guidance = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockRunMeteredAiCall.mockImplementation(
+    async (params: {
+      execute: () => Promise<{ result: unknown; actualCostUsd?: number }>;
+    }) => (await params.execute()).result,
+  );
   mockGetAiDeveloperSettings.mockResolvedValue({
     provider: "mock",
     model: "mock-model",
@@ -80,6 +92,12 @@ describe("guidePortfolioCommonRule", () => {
     });
 
     expect(result).toEqual(guidance);
+    expect(mockRunMeteredAiCall).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "user-1",
+        feature: "portfolio_rule_guidance",
+      }),
+    );
     expect(mockCallAi).toHaveBeenCalledWith(
       expect.objectContaining({
         taskType: "portfolio_rule_guidance",

@@ -11,6 +11,7 @@ import {
   getOpenAIModel,
   getGeminiModel,
 } from "@/lib/ai/model-config";
+import { RULE_REVIEW_PROMPT_VERSION } from "@/features/rules/prompts/rule-review-prompt";
 
 function getModel() {
   const provider = getConfiguredAIProvider();
@@ -30,19 +31,33 @@ function getModel() {
   return "mock-model";
 }
 
+function getArgValue(name: string) {
+  const prefix = `--${name}=`;
+  const arg = process.argv.find((value) => value.startsWith(prefix));
+  return arg ? arg.slice(prefix.length) : undefined;
+}
+
 async function main() {
   const taskType = "rule_review";
-  const promptVersion = "rule-reviewer-v1";
+  const promptVersion =
+    getArgValue("prompt-version") ?? RULE_REVIEW_PROMPT_VERSION;
 
   const cases = await loadActiveEvalCases({
     taskType,
   });
 
+  if (cases.length === 0) {
+    throw new Error(
+      `No active eval cases found for task_type=${taskType}. ` +
+        "Seed them first: npm run eval:seed",
+    );
+  }
+
   const provider = getConfiguredAIProvider();
   const model = getModel();
 
   const { evalRunId } = await createEvalRun({
-    runName: `Rule Review Eval ${new Date().toISOString()}`,
+    runName: `Rule Review Eval ${promptVersion} ${new Date().toISOString()}`,
     taskType,
     provider,
     model,
