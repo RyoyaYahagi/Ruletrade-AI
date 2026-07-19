@@ -171,10 +171,7 @@ export class EdinetDbClient {
     );
     url.searchParams.set("limit", String(limit));
     const payload = await this.requestJson(url);
-    return parseArrayPayload(payload, responseObjectSchema, "決算短信", [
-      "data",
-      "earnings",
-    ]);
+    return parseEarningsPayload(payload);
   }
 
   async searchIrSections(params: {
@@ -341,6 +338,29 @@ function parseArrayPayload<T>(
     );
   }
   return parsed.data;
+}
+
+function parseEarningsPayload(payload: unknown) {
+  const raw =
+    Array.isArray(payload)
+      ? payload
+      : isRecord(payload) && Array.isArray(payload.earnings)
+        ? payload.earnings
+        : isRecord(payload) && Array.isArray(payload.data)
+          ? payload.data
+          : isRecord(payload) && isRecord(payload.data)
+            ? payload.data.earnings
+            : undefined;
+  const parsed = z.array(responseObjectSchema).safeParse(raw);
+  if (!parsed.success) {
+    throw new AppError(
+      "PROCESSING_FAILED",
+      "EDINET DBの決算短信レスポンス形式が想定と異なります。",
+      502,
+      { issues: parsed.error.issues.slice(0, 5) },
+    );
+  }
+  return parsed.data as EdinetDbEarning[];
 }
 
 function parseObjectPayload(

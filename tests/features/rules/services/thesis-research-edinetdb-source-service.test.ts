@@ -35,6 +35,9 @@ describe("EDINET DB thesis research sources", () => {
     mocks.getEarnings.mockResolvedValue([
       {
         disclosure_date: "2026-06-20",
+        fiscal_year_end: "2026-03-31",
+        quarter: 4,
+        accounting_standard: "IFRS",
         fiscal_year: "2026",
         revenue: 1200,
         operating_income: 180,
@@ -79,6 +82,9 @@ describe("EDINET DB thesis research sources", () => {
     expect(result.sources[0]?.source.url).toBe(
       "https://example.com/earnings.pdf",
     );
+    expect(result.sources[0]?.content).toContain("決算期末: 2026-03-31");
+    expect(result.sources[0]?.content).toContain("四半期: 通期");
+    expect(result.sources[0]?.content).toContain("会計基準: IFRS");
     expect(result.sources[1]?.source.url).toBe("https://edinetdb.jp");
     expect(mocks.searchIrSections).toHaveBeenCalledWith({
       companyCode: "E02367",

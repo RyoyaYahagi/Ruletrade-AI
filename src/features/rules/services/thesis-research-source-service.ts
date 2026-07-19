@@ -34,7 +34,7 @@ const MAX_FETCHED_TEXT_CHARS = 40_000;
 const MAX_FETCHED_PDF_BYTES = 15_000_000;
 const MAX_LINKED_PDF_CANDIDATES = 3;
 const MAX_SOURCE_EXCERPT_CHARS = 1_500;
-const SOURCE_EXTRACTION_VERSION = "3";
+const SOURCE_EXTRACTION_VERSION = "4";
 type LooseRow = Record<string, unknown>;
 
 type SourceRow = {
@@ -472,6 +472,7 @@ async function collectEdinetDbResearchSources(params: {
     const row = earningsResult.value[0];
     const content = row ? formatEdinetEarnings(row) : "";
     if (content) {
+      // EDINET DBの決算短信は構造化JSONであり、pdf_urlは原本への追跡リンクとしてだけ使う。
       sources.push({
         content,
         source: toPublicSource({
@@ -532,16 +533,46 @@ async function collectEdinetDbResearchSources(params: {
 function formatEdinetEarnings(row: Record<string, unknown>) {
   const values = [
     ["開示日", row.disclosure_date],
-    ["会計期間", row.fiscal_year ?? row.fiscal_period],
-    ["売上", row.revenue],
-    ["営業利益", row.operating_income],
-    ["純利益", row.net_income],
+    ["決算期末", row.fiscal_year_end],
+    ["四半期", formatEdinetQuarter(row.quarter)],
+    ["会計基準", row.accounting_standard],
+    ["売上高（百万円）", row.revenue],
+    ["営業利益（百万円）", row.operating_income],
+    ["経常利益（百万円）", row.ordinary_income],
+    ["純利益（百万円）", row.net_income],
     ["EPS", row.eps],
-    ["1株配当", row.dividend_per_share],
+    ["1株配当（円）", row.dividend_per_share],
+    ["売上高前年同期比（%）", row.revenue_change],
+    ["営業利益前年同期比（%）", row.operating_income_change],
+    ["純利益前年同期比（%）", row.net_income_change],
+    ["総資産（百万円）", row.total_assets],
+    ["純資産（百万円）", row.net_assets],
+    ["自己資本比率（%）", row.equity_ratio],
+    ["営業キャッシュフロー（百万円）", row.cf_operating],
+    ["投資キャッシュフロー（百万円）", row.cf_investing],
+    ["財務キャッシュフロー（百万円）", row.cf_financing],
+    ["次期予想の注記", row.forecast_period_note],
   ].filter(([, value]) => value != null && String(value).trim() !== "");
   return values
-    .map(([label, value]) => `${label}: ${String(value)}`)
+    .map(([label, value]) => `${label}: ${formatEdinetValue(value)}`)
     .join("\n");
+}
+
+function formatEdinetQuarter(value: unknown) {
+  if (value == null || String(value).trim() === "") return value;
+  if (String(value).toUpperCase() === "FY" || Number(value) === 4) {
+    return "通期";
+  }
+  const quarter = Number(value);
+  if (Number.isInteger(quarter) && quarter >= 1 && quarter <= 3) {
+    return `${quarter}Q`;
+  }
+  return String(value);
+}
+
+function formatEdinetValue(value: unknown) {
+  if (typeof value === "number") return value.toLocaleString("ja-JP");
+  return String(value);
 }
 
 function formatCollectionError(error: unknown) {

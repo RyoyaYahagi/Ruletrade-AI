@@ -69,6 +69,59 @@ describe("EdinetDbClient", () => {
     );
   });
 
+  it("決算短信のdata.earnings配列を構造化レスポンスとして読み込む", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: "success",
+          data: {
+            count: 1,
+            earnings: [
+              {
+                disclosure_date: "Mon, 11 May 2026 00:00:00 GMT",
+                fiscal_year_end: "2026-03-31",
+                quarter: 4,
+                revenue: 884638,
+                operating_income: 174967,
+                pdf_url: "https://example.com/original.pdf",
+              },
+            ],
+          },
+        }),
+        { status: 200 },
+      ),
+    );
+    const client = new EdinetDbClient({
+      baseUrl: "https://edinetdb.example/v1",
+      apiKey: "secret-key",
+      fetchImpl: fetchMock,
+    });
+
+    await expect(client.getEarnings("E01081")).resolves.toEqual([
+      expect.objectContaining({
+        fiscal_year_end: "2026-03-31",
+        quarter: 4,
+        revenue: 884638,
+      }),
+    ]);
+  });
+
+  it("決算短信の配列がdata.earningsにない場合は形式エラーにする", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ data: { count: 0 } }), { status: 200 }),
+    );
+    const client = new EdinetDbClient({
+      baseUrl: "https://edinetdb.example/v1",
+      apiKey: "secret-key",
+      fetchImpl: fetchMock,
+    });
+
+    await expect(client.getEarnings("E00001")).rejects.toMatchObject({
+      code: "PROCESSING_FAILED",
+      status: 502,
+    });
+  });
+
   it("429をretryableなAppErrorとして返す", async () => {
     const fetchMock = vi
       .fn()
