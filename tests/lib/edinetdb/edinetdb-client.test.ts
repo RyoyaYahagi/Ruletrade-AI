@@ -69,6 +69,34 @@ describe("EdinetDbClient", () => {
     );
   });
 
+  it("英字を含む4文字の証券コードからEDINETコードを解決する", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          results: [
+            {
+              edinet_code: "E12345",
+              sec_code: "285A",
+              name: "キオクシアホールディングス",
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+    const client = new EdinetDbClient({
+      baseUrl: "https://edinetdb.example/v1",
+      apiKey: "secret-key",
+      fetchImpl: fetchMock,
+    });
+
+    await expect(client.resolveCompanyCode("285A")).resolves.toBe("E12345");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://edinetdb.example/v1/search?q=285A",
+      expect.objectContaining({ headers: expect.any(Headers) }),
+    );
+  });
+
   it("決算短信のdata.earnings配列を構造化レスポンスとして読み込む", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
@@ -158,6 +186,8 @@ describe("EdinetDbClient", () => {
 
   it("4桁/5桁証券コードを比較用に正規化する", () => {
     expect(normalizeSecurityCode("7203.T")).toBe("7203");
+    expect(normalizeSecurityCode("285A")).toBe("285A");
+    expect(normalizeSecurityCode("285a.jp")).toBe("285A");
     expect(normalizeSecurityCode("72030")).toBe("7203");
     expect(normalizeSecurityCode("12345")).toBe("12345");
     expect(normalizeSecurityCode("123")).toBeNull();

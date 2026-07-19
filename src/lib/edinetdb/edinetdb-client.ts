@@ -115,7 +115,7 @@ export class EdinetDbClient {
     if (!securityCode) {
       throw new AppError(
         "VALIDATION_ERROR",
-        "EDINET DBへ渡す証券コードは4桁または5桁で指定してください。",
+        "EDINET DBへ渡す証券コードは4文字または5桁で指定してください。",
         400,
       );
     }
@@ -295,7 +295,8 @@ export function normalizeSecurityCode(value: string) {
     .trim()
     .toUpperCase()
     .replace(/\.(?:T|JP)$/i, "");
-  if (!/^\d{4,5}$/.test(normalized)) return null;
+  // 東証は英字を含む4文字コード（例: 285A）も発行しているため、数字だけに限定しない。
+  if (!/^(?:\d{3}[0-9A-Z]|\d{4,5})$/.test(normalized)) return null;
   const digits = normalized;
   return digits.length === 5 && digits.endsWith("0")
     ? digits.slice(0, 4)
