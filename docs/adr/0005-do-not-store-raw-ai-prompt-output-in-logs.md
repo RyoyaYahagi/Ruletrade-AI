@@ -21,6 +21,20 @@ Prompt / Outputには投資メモ・Document由来のprivate dataが含まれる
 `rule_ai_trace_records` に伏字済み本文を30日保存する。設定OFF時は本文を保存せず、
 既存本文も削除する。参照は管理者の認証済み画面に限定する。
 
+## Amendment (2026-07-19)
+
+開発者向けLLM observability（`/settings/developer`、非production限定ゲート）の
+ため、`ai_payload_logging_enabled` ONのときに限り `ai_run_logs` にも伏字済み
+本文を保存する:
+
+- `input_json` — ドメイン入力（従来から保存）
+- `prompt_json` — プロバイダに実際に送信したレンダリング済みプロンプト
+  （system / user の組）
+- `output_json` — 出力
+
+設定OFF時の本文削除は `rule_ai_trace_records` に加えて `ai_run_logs` の
+上記3カラムにも適用する。設定OFF中の新規実行はこれらを保存しない。
+
 ## Consequences
 
 Debugしづらくなる。代わりにrequestId, status, token count, schema_valid, safety_passedを保存する。

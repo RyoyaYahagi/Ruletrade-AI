@@ -27,6 +27,12 @@ export async function saveAiRunLog(input: SaveAiRunLogInput) {
         payloadLoggingEnabled && input.inputJson
           ? redactSensitiveData(input.inputJson)
           : null,
+      // ADR-0005: レンダリング済みプロンプト本文は ai_payload_logging_enabled が
+      // ONのときだけ、伏字化した上で保存する。
+      prompt_json:
+        payloadLoggingEnabled && input.promptJson
+          ? redactSensitiveData(input.promptJson)
+          : null,
       metadata: input.metadata ? redactAiRunMetadata(input.metadata) : {},
       started_at: new Date().toISOString(),
     })

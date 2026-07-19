@@ -5,8 +5,11 @@ import { updateAiRunLog } from "@/lib/ai/logs/update-ai-run-log";
 import { logAiRunEvent } from "@/lib/ai/logs/log-ai-run-event";
 import { estimateAiCostUsd } from "@/lib/ai/usage/estimate-cost";
 import { AIProviderError } from "@/lib/ai/ai-provider-error";
-import type { AiTaskType } from "@/lib/ai/logs/ai-run-log-types";
-import type { AiRunSourceType } from "@/lib/ai/logs/ai-run-log-types";
+import type {
+  AiRunPromptPayload,
+  AiRunSourceType,
+  AiTaskType,
+} from "@/lib/ai/logs/ai-run-log-types";
 
 export async function withAiRunLogging<T>(params: {
   userId: string;
@@ -20,6 +23,7 @@ export async function withAiRunLogging<T>(params: {
   model: string;
   promptVersion?: string;
   inputJson?: unknown;
+  promptJson?: AiRunPromptPayload;
   metadata?: Record<string, unknown>;
   run: () => Promise<{
     data: T;
@@ -49,6 +53,7 @@ export async function withAiRunLogging<T>(params: {
     model: params.model,
     promptVersion: params.promptVersion,
     inputJson: params.inputJson,
+    promptJson: params.promptJson,
     metadata: params.metadata,
   });
 

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { PrivacySettingsSchema } from "@/schemas/privacy/privacy-settings-schema";
+import {
+  PrivacySettingsPatchSchema,
+  PrivacySettingsSchema,
+} from "@/schemas/privacy/privacy-settings-schema";
 
 describe("PrivacySettingsSchema", () => {
   it("parses valid settings", () => {
@@ -24,5 +27,11 @@ describe("PrivacySettingsSchema", () => {
       dataRetentionDays: -1,
     });
     expect(result.success).toBe(false);
+  });
+
+  it("keeps omitted fields absent for partial PATCH requests", () => {
+    expect(
+      PrivacySettingsPatchSchema.parse({ aiPayloadLoggingEnabled: true }),
+    ).toEqual({ aiPayloadLoggingEnabled: true });
   });
 });

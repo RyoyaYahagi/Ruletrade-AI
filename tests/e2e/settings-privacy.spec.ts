@@ -62,4 +62,27 @@ test.describe("Privacy Settings Form", () => {
     const newState = await toggle.getAttribute("aria-pressed");
     expect(newState).not.toBe(initialState);
   });
+
+  test("AI input/output logging stays enabled after reload", async ({ page }) => {
+    const toggle = page.getByTestId("privacy-toggle-aiPayloadLoggingEnabled");
+
+    if ((await toggle.getAttribute("aria-pressed")) === "true") {
+      await toggle.click();
+      await page.waitForResponse(
+        (resp) =>
+          resp.url().includes("/api/privacy/settings") &&
+          resp.request().method() === "PATCH",
+      );
+    }
+
+    await toggle.click();
+    await page.waitForResponse(
+      (resp) =>
+        resp.url().includes("/api/privacy/settings") &&
+        resp.request().method() === "PATCH",
+    );
+
+    await page.reload();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  });
 });

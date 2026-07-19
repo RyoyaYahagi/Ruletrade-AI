@@ -193,6 +193,14 @@ export interface components {
             allowDocumentIndexing: boolean;
             dataRetentionDays?: number | null;
         };
+        PrivacySettingsPatch: {
+            aiMemoryEnabled?: boolean;
+            aiLoggingEnabled?: boolean;
+            aiPayloadLoggingEnabled?: boolean;
+            allowRagIndexing?: boolean;
+            allowDocumentIndexing?: boolean;
+            dataRetentionDays?: number | null;
+        };
         BillingPlan: {
             id: string;
             name: string;
@@ -472,7 +480,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PrivacySettings"];
+                "application/json": components["schemas"]["PrivacySettingsPatch"];
             };
         };
         responses: {

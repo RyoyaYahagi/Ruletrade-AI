@@ -38,6 +38,7 @@ export type DeveloperRun = {
   effectiveTemperature: number | null;
   effectiveMaxOutputTokens: number | null;
   inputPreview: string | null;
+  promptPreview: string | null;
   outputPreview: string | null;
   errorCode: string | null;
   errorMessage: string | null;
@@ -156,7 +157,7 @@ export async function getAiDeveloperDashboard(userId: string) {
       db
         .from("ai_run_logs")
         .select(
-          "id, task_type, source_type, source_id, provider, model, prompt_version, status, schema_valid, safety_passed, compliance_passed, input_tokens, output_tokens, estimated_cost_usd, latency_ms, attempt_count, metadata, input_json, output_json, error_code, error_message, started_at, completed_at",
+          "id, task_type, source_type, source_id, provider, model, prompt_version, status, schema_valid, safety_passed, compliance_passed, input_tokens, output_tokens, estimated_cost_usd, latency_ms, attempt_count, metadata, input_json, prompt_json, output_json, error_code, error_message, started_at, completed_at",
         )
         .eq("user_id", userId)
         .order("started_at", { ascending: false })
@@ -439,6 +440,9 @@ function toDeveloperRun(row: DatabaseRow, payloadLoggingEnabled: boolean): Devel
       metadata.effectiveMaxOutputTokens ?? metadata.maxOutputTokens,
     ),
     inputPreview: payloadLoggingEnabled ? toPayloadPreview(row.input_json) : null,
+    promptPreview: payloadLoggingEnabled
+      ? toPayloadPreview(row.prompt_json)
+      : null,
     // This is a developer-only, gate-protected diagnostic surface. Payloads are redacted at write time;
     // the compliance principle protects end-user display surfaces, not this opted-in diagnostic page.
     outputPreview:

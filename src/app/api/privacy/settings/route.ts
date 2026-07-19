@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/auth/require-user";
 import { apiSuccess } from "@/lib/api/api-response";
 import { toErrorResponse } from "@/lib/errors/to-error-response";
 import { validateJsonRequest } from "@/lib/api/validate-request";
-import { PrivacySettingsSchema } from "@/schemas/privacy/privacy-settings-schema";
+import { PrivacySettingsPatchSchema } from "@/schemas/privacy/privacy-settings-schema";
 import {
   getOrCreatePrivacySettings,
   updatePrivacySettings,
@@ -27,7 +27,7 @@ export async function PATCH(request: Request) {
   const requestId = crypto.randomUUID();
   try {
     const user = await requireUser();
-    const input = await validateJsonRequest(request, PrivacySettingsSchema);
+    const input = await validateJsonRequest(request, PrivacySettingsPatchSchema);
     const result = await updatePrivacySettings({ userId: user.id, ...input });
     return apiSuccess(result);
   } catch (error) {

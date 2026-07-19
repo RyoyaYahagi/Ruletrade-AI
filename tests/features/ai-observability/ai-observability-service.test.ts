@@ -71,6 +71,7 @@ describe("AI observability service", () => {
       taskType: "rule_review",
       promptVersion: "rule-reviewer-v1",
       inputPreview: null,
+      promptPreview: null,
       outputPreview: null,
       errorMessage: "provider details: [REDACTED]",
     });
@@ -209,6 +210,7 @@ describe("AI observability service", () => {
       status: "succeeded",
       safety_passed: false,
       input_json: { prompt: "visible for the opted-in developer" },
+      prompt_json: { system: "system prompt text", user: "rendered user prompt" },
       output_json: { unsafe: "must stay hidden" },
       started_at: "2026-07-18T03:00:00.000Z",
     });
@@ -219,6 +221,7 @@ describe("AI observability service", () => {
       inputPreview: expect.stringContaining(
         "visible for the opted-in developer",
       ),
+      promptPreview: expect.stringContaining("rendered user prompt"),
       outputPreview: expect.stringContaining("must stay hidden"),
     });
   });

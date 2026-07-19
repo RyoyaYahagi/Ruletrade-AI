@@ -251,6 +251,16 @@ export async function runRuleReview(params: {
     matchCount: 8,
   });
 
+  const ruleReviewUserContent = JSON.stringify({
+    currentRuleSession: {
+      ticker: session.ticker,
+      companyName: session.company_name,
+      rule: session.rule_json,
+    },
+    portfolioCommonRules: commonRuleContextText,
+    ragContext: ragContext.contextText,
+  });
+
   const aiResult = await withAiRunLogging<
     import("@/schemas/rules/rule-review-schema").RuleReviewOutput
   >({
@@ -269,6 +279,10 @@ export async function runRuleReview(params: {
       portfolioCommonRules: commonRuleContextText,
       ragContext: ragContext.contextText,
     },
+    promptJson: {
+      system: RULE_REVIEW_SYSTEM_PROMPT,
+      user: ruleReviewUserContent,
+    },
     run: async () => {
       try {
         return await ai.generateObject({
@@ -283,15 +297,7 @@ export async function runRuleReview(params: {
             },
             {
               role: "user",
-              content: JSON.stringify({
-                currentRuleSession: {
-                  ticker: session.ticker,
-                  companyName: session.company_name,
-                  rule: session.rule_json,
-                },
-                portfolioCommonRules: commonRuleContextText,
-                ragContext: ragContext.contextText,
-              }),
+              content: ruleReviewUserContent,
             },
           ],
         });

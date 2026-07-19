@@ -237,6 +237,10 @@ export class SqliteQueryBuilder {
       false,
     );
     ensureTableForRow(this.table, payload);
+    ensureTableForColumns(
+      this.table,
+      this.filters.map((filter) => filter.column),
+    );
     const columns = Object.keys(payload);
     const params = { ...payload, ...this.filterParams() };
     const setSql = columns.map((column) => `${quoteIdent(column)} = @${column}`).join(", ");

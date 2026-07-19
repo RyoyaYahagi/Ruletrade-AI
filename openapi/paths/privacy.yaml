@@ -35,7 +35,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "../components/schemas.yaml#/PrivacySettings"
+              $ref: "../components/schemas.yaml#/PrivacySettingsPatch"
       responses:
         "200":
           description: Updated privacy settings.

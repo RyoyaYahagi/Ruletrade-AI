@@ -31,7 +31,15 @@ export type SaveAiRunLogInput = {
   model: string;
   promptVersion?: string;
   inputJson?: unknown;
+  promptJson?: AiRunPromptPayload;
   metadata?: Record<string, unknown>;
+};
+
+// プロバイダに実際に送信したレンダリング済みプロンプト。inputJson が
+// ドメイン入力なのに対し、こちらはテンプレート適用後の本文の組を表す。
+export type AiRunPromptPayload = {
+  system: string | null;
+  user: string;
 };
 
 export type UpdateAiRunLogInput = {

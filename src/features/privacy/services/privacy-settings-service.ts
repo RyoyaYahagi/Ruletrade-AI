@@ -52,6 +52,13 @@ export async function updatePrivacySettings(params: {
 }) {
   const db = await createDatabaseClient();
 
+  // The SQLite adapter does not enforce the requested onConflict column for
+  // dynamic tables. Resolve the user's existing row first so a partial update
+  // cannot create a second settings row that a later GET might read instead.
+  const { settings: existing } = await getOrCreatePrivacySettings({
+    userId: params.userId,
+  });
+
   const payload: Record<string, unknown> = { user_id: params.userId };
 
   if (params.aiMemoryEnabled !== undefined)
@@ -69,7 +76,8 @@ export async function updatePrivacySettings(params: {
 
   const { data, error } = await db
     .from("privacy_settings")
-    .upsert(payload, { onConflict: "user_id" })
+    .update(payload)
+    .eq("id", existing.id)
     .select("*")
     .single();
 
@@ -93,6 +101,21 @@ export async function updatePrivacySettings(params: {
         "AIトレース本文の削除に失敗しました。",
         500,
         traceError,
+      );
+    }
+
+    // ADR-0005: 設定OFF時は保存済み本文も削除する。ai_run_logs の
+    // ペイロード（入力・レンダリング済みプロンプト・出力）も対象。
+    const { error: runLogError } = await db
+      .from("ai_run_logs")
+      .update({ input_json: null, prompt_json: null, output_json: null })
+      .eq("user_id", params.userId);
+    if (runLogError) {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "AI実行ログ本文の削除に失敗しました。",
+        500,
+        runLogError,
       );
     }
   }

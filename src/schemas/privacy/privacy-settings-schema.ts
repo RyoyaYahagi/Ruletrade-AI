@@ -11,4 +11,14 @@ export const PrivacySettingsSchema = z.object({
   dataRetentionDays: z.number().int().min(0).optional(),
 });
 
+export const PrivacySettingsPatchSchema = z.object({
+  aiMemoryEnabled: z.boolean().optional(),
+  aiLoggingEnabled: z.boolean().optional(),
+  aiPayloadLoggingEnabled: z.boolean().optional(),
+  allowRagIndexing: z.boolean().optional(),
+  allowDocumentIndexing: z.boolean().optional(),
+  dataRetentionDays: z.number().int().min(0).optional(),
+});
+
 export type PrivacySettings = z.infer<typeof PrivacySettingsSchema>;
+export type PrivacySettingsPatch = z.infer<typeof PrivacySettingsPatchSchema>;

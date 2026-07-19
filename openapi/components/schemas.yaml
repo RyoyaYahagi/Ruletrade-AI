@@ -146,6 +146,23 @@ PrivacySettings:
       type: ["integer", "null"]
       minimum: 0
 
+PrivacySettingsPatch:
+  type: object
+  properties:
+    aiMemoryEnabled:
+      type: boolean
+    aiLoggingEnabled:
+      type: boolean
+    aiPayloadLoggingEnabled:
+      type: boolean
+    allowRagIndexing:
+      type: boolean
+    allowDocumentIndexing:
+      type: boolean
+    dataRetentionDays:
+      type: ["integer", "null"]
+      minimum: 0
+
 BillingPlan:
   type: object
   required:

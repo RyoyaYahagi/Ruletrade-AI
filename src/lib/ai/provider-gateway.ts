@@ -184,6 +184,10 @@ async function callAiWithLogging<TOutput>(
       model: modelName,
       promptVersion: options.promptVersion,
       inputJson: options.inputJson,
+      promptJson: {
+        system: options.system ?? null,
+        user: options.prompt,
+      },
       metadata: resolvedConfig
         ? {
             agentName: resolvedConfig.agentName,
