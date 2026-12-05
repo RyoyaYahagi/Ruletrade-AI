@@ -8,4 +8,6 @@
 - [0005-do-not-store-raw-ai-prompt-output-in-logs.md](./0005-do-not-store-raw-ai-prompt-output-in-logs.md)
 - [0006-use-stop-switches-for-dangerous-beta-features.md](./0006-use-stop-switches-for-dangerous-beta-features.md)
 - [0007-sqlite-only.md](./0007-sqlite-only.md)
+- [0008-rule-condition-alerts-and-news-monitoring.md](./0008-rule-condition-alerts-and-news-monitoring.md)
+- [0009-pin-node-runtime-for-native-module-compatibility.md](./0009-pin-node-runtime-for-native-module-compatibility.md)
 - [index.md](./index.md)

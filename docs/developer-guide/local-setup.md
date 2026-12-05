@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node.js 22+
+- Node.js 20.x (see `.nvmrc`)
 - npm
 - Git
 
